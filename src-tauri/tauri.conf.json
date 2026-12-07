@@ -1,0 +1,87 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "SeekPlay",
+  "version": "1.0.0",
+  "identifier": "app.seekplay.desktop",
+  "build": {
+    "beforeDevCommand": "npm run prepare:media-tools && npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build && npm run prepare:media-tools",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "SeekPlay",
+        "width": 1360,
+        "height": 860,
+        "minWidth": 1024,
+        "minHeight": 680,
+        "center": true,
+        "visible": false,
+        "decorations": true,
+        "transparent": false,
+        "resizable": true,
+        "fullscreen": false,
+        "dragDropEnabled": true
+      }
+    ],
+    "security": {
+      "assetProtocol": {
+        "enable": true,
+        "scope": ["$APPDATA/**"]
+      },
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost http://127.0.0.1:* http://*:* ws://localhost:1420 ws://127.0.0.1:1420; img-src 'self' data: blob: asset: http://asset.localhost http://127.0.0.1:* http://*:* https://*.giphy.com; media-src 'self' blob: data: http://127.0.0.1:* http://*:*; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self' 'wasm-unsafe-eval'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "publisher": "SeekPlay",
+    "copyright": "Copyright © 2026 SeekPlay",
+    "category": "Entertainment",
+    "shortDescription": "Watch together. Stay connected.",
+    "longDescription": "SeekPlay is a peer-to-peer watch-together app for your local network. Create a room, pick a film from your own library, and stay in sync with friends — without a cloud account or a central video server.",
+    "createUpdaterArtifacts": false,
+    "resources": {
+      "binaries": "tools"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["English"],
+        "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "headerImage": "installer/header.bmp",
+        "sidebarImage": "installer/sidebar.bmp",
+        "uninstallerHeaderImage": "installer/header.bmp",
+        "startMenuFolder": "SeekPlay",
+        "compression": "lzma"
+      },
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDNDNDdEOEMyMjBDQUI5QTUKUldTbHVjb2d3dGhIUE9MMCtSL05Cb2Fha3BBL3Qxd0thbTR5VS9FZDNUUU92MUs5ZkZJc1pRWVUK",
+      "endpoints": [
+        "https://github.com/Rohampilpayeh/seekplay/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

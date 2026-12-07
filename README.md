@@ -1,0 +1,225 @@
+# SeekPlay
+
+**Watch together. Stay connected.**
+
+SeekPlay is a local-first, peer-to-peer watch-together desktop app for Windows. It discovers friends
+on your local network, lets you create private rooms, and keeps playback of files you already own in
+sync — without a cloud account, a central video server, or cloud storage.
+
+[![CI](https://img.shields.io/github/actions/workflow/status/Rohampilpayeh/seekplay/ci.yml?branch=main&label=CI)](https://github.com/Rohampilpayeh/seekplay/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Rohampilpayeh/seekplay?label=release)](https://github.com/Rohampilpayeh/seekplay/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-5B91A3)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-5B91A3)](#requirements)
+
+![SeekPlay home screen](docs/screenshots/home.png)
+
+## Download
+
+Download the latest Windows installer from
+[**GitHub Releases**](https://github.com/Rohampilpayeh/seekplay/releases/latest), run it, and launch
+SeekPlay from the Start Menu. The installer is not Authenticode-signed yet, so Windows SmartScreen
+may show an unknown-publisher warning.
+
+## What works
+
+- **Local discovery and direct connections.** mDNS advertisement/browsing plus manual
+  `host:port` connections. Connections use a custom authenticated, encrypted TCP transport
+  (Ed25519 identity, X25519 ECDH, HKDF-SHA256, ChaCha20-Poly1305).
+- **Rooms.** Multi-step room creation (name, description, capacity, password, visibility,
+  playback mode, permissions), unique room IDs, human room codes, invite tokens, invite links and
+  QR codes. A room code alone never authenticates; private rooms require the invite token and
+  public rooms require host approval and/or the password.
+- **Synchronised local playback.** The host is authoritative. Guests send playback intents to the
+  host, the host applies and broadcasts them with a monotonic sequence number, and guests detect
+  drift and gently correct it. New participants receive the current playback state.
+- **Player.** HTML5 playback from a loopback-only HTTP media server with Range support. Custom
+  controls, timeline, volume, speed, fullscreen, picture-in-picture, sidecar subtitles
+  (`.srt`/`.vtt`/`.ass`/`.ssa` parsed in the app, with delay, styling and **Bottom/Top** placement),
+  keyboard shortcuts, screenshots, resume and persistent preferences. Embedded audio-track switching
+  and audio delay are only offered through the optional mpv adapter.
+- **Optional external players.** SeekPlay can drive mpv through its JSON IPC socket or VLC through
+  its local HTTP interface. Detection and version checks run without flashing console windows. These
+  adapters are best-effort and have not been validated on physical Windows machines in this build.
+- **Chat.** Host-authoritative messages with sequence numbers, acknowledgements, de-duplication,
+  edits, deletes, replies, reactions, unicode emoji picker, image previews and file attachments.
+  GIPHY trending/search is available with your own API key; selected GIFs are downloaded and sent
+  directly to peers, so recipients need no key.
+- **Profiles and avatars.** Names, colors and compact profile pictures are shared over the
+  encrypted peer connection and appear in discovery, friends, rooms and chat. No image is uploaded
+  to a cloud profile service.
+- **Transfers.** Chunked file transfer over the same encrypted connection, with pause/resume,
+  cancel, retry, SHA-256 verification, duplicate detection, destination selection and progress.
+- **Media library.** Folder import, recursive scan, metadata via `ffprobe` when available, sidecar
+  subtitle discovery, favourites, artwork, search, sort, filters and watch progress.
+- **Diagnostics.** Live RTT/jitter/loss samples, peer table, logs, and a copyable text report.
+  Values that cannot be measured are labelled as unavailable instead of invented.
+- **Settings and onboarding.** A five-step local signup (name, avatar, optional PIN, media folders,
+  playback, network), then General, Appearance, Player, Chat, Network, Privacy and Updates sections,
+  including stable/beta update channels.
+- **System tray.** A tray icon offers Open SeekPlay and Quit; "Start minimized" launches straight to
+  the tray, and "Launch at startup" registers the app with Windows.
+- **Packaging and updates.** Branded NSIS installer and a GitHub Actions release workflow. Signed
+  updater artifacts can be enabled after configuring a valid release key and update endpoint.
+
+## What is not implemented or not verified
+
+This section is deliberately explicit so the project is not mistaken for something it is not.
+
+| Area | Status |
+| --- | --- |
+| 21st.dev Magic MCP components | **Not used.** The configured MCP server named `21st` was not available in this environment. All UI was built by hand with Radix primitives and the project design system. |
+| libp2p / QUIC / Noise / DCUtR / relay | **Not used.** A custom encrypted TCP transport is implemented instead. There is no QUIC fallback, NAT traversal, hole punching or relay. |
+| Physical two-PC LAN testing | **Not performed here.** The automated checks and local build pass, but the 20 physical scenarios in `docs/TESTING.md` still need to be run on real Windows machines. |
+| mpv and VLC playback | **Optional and untested.** The HTML5 player is the default. The adapters require a local mpv/VLC installation and a working IPC pipe or HTTP interface. |
+| Tauri runtime on this machine | **Verified.** `cargo build`, `cargo clippy`, the frontend production build, the NSIS bundle and a per-user install complete on Windows 11 with WebView2 installed. A clean-machine install still needs to be tried. |
+| Updater endpoint | **Configured for this repository.** Stable updates read `Rohampilpayeh/seekplay` releases and beta updates read the `beta` tag. A valid release signing key is still required before updater artifacts can be published. |
+| Code signing certificate | **Not included.** The NSIS installer is not Authenticode-signed. Windows SmartScreen may warn about an unknown publisher. |
+| Streaming and downloads | **Implemented; two-PC verification still needed.** Guests can watch the host's token-protected live stream or download it inside the room. A completed download is size-checked, indexed and selected for synchronized local playback automatically. |
+
+## Requirements
+
+- Windows 10/11 (x64). Linux is a future target and is not packaged yet.
+- Node.js 20+ and npm 10+.
+- Rust stable with the MSVC toolchain.
+- Visual Studio Build Tools with the **Desktop development with C++** workload and the Windows SDK.
+- WebView2 Runtime (the installer can download the bootstrapper).
+- Optional: mpv or VLC for the external-player adapters. FFmpeg and FFprobe are prepared locally by
+  `npm run prepare:media-tools` and bundled with the installer; they are not committed to git.
+
+## Development
+
+```powershell
+npm install
+npm run tauri dev
+```
+
+Frontend-only preview (no native services, clearly labelled in the UI):
+
+```powershell
+npm run dev
+```
+
+The browser preview seeds demo data **only** in development when Tauri is not present. Production
+builds never invent rooms, peers, transfers or statistics.
+
+## Checks
+
+```powershell
+npm run lint
+npx tsc -b
+npm run build
+cd src-tauri
+cargo fmt --all -- --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+```
+
+## Building the installer
+
+```powershell
+npm run tauri build
+```
+
+Artifacts are written under `src-tauri/target/release/bundle/`. Updater artifact generation is
+disabled until a release signing key and hosted update manifest are configured; enable
+`createUpdaterArtifacts` and configure `TAURI_SIGNING_PRIVATE_KEY` for signed update releases.
+
+The library is declared as `crate-type = ["rlib"]` in `src-tauri/Cargo.toml`. Tauri's template also
+builds `staticlib` and `cdylib` for mobile targets; those are omitted here because SeekPlay targets
+Windows desktop and the `cdylib` link fails with `LNK1328` on MSVC 14.44. Add them back when you add
+iOS or Android targets.
+
+### Updater signing
+
+Generate a key pair once:
+
+```powershell
+npx tauri signer generate --ci
+```
+
+Put the **public** key in `src-tauri/tauri.conf.json` under `plugins.updater.pubkey`. Store the
+**private** key and its password as GitHub Actions secrets:
+
+- `TAURI_SIGNING_PRIVATE_KEY`
+- `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`
+
+Never commit the private key. The repository `.gitignore` excludes `*.key` and `*.pem`.
+
+CI at `.github/workflows/ci.yml` runs lint, type-checking, the production frontend build, Rust
+formatting, Clippy and tests on every pull request. The release workflow at
+`.github/workflows/release.yml` builds on `windows-latest` and publishes a draft release for tags
+matching `v*`; when the signing secrets are configured it also publishes signed updater artifacts.
+`STABLE_ENDPOINT` and `BETA_ENDPOINT` in `src-tauri/src/updater.rs` already target this repository,
+and can be overridden with environment variables for a fork. The beta channel expects a release
+tagged `beta` with its own `latest.json`.
+
+## Project layout
+
+```
+src/                     React + TypeScript frontend
+  components/            Design-system primitives and shell
+  features/              Dashboard, discovery, rooms, player, chat, library, transfers, settings…
+  services/              Tauri bridge, preview fallback, defaults
+  store/                 Zustand application store
+  styles/                Design tokens and global CSS
+  types/                 Shared frontend types
+src-tauri/               Rust backend
+  src/crypto.rs          Identity, signatures, ECDH, AEAD framing
+  src/protocol.rs        Wire messages and framed IO
+  src/net.rs             Listener, mDNS, connections, heartbeat, dispatch
+  src/room.rs            Rooms, invites, chat authority, playback authority
+  src/transfer.rs        Chunked transfers and verification
+  src/media.rs           Loopback media server, library scan, helpers
+  src/subtitles.rs       Subtitle discovery and FFmpeg extraction
+  src/players.rs         External-player discovery and dispatch
+  src/mpv.rs             Optional mpv IPC adapter
+  src/vlc.rs             Optional VLC HTTP adapter
+  src/gifs.rs            Optional GIPHY search and peer GIF download
+  src/state.rs           Shared state, persistence, snapshot emission
+  src/commands.rs        Tauri command surface
+  src/diagnostics.rs     Text report
+  src/updater.rs         Update check/download/install
+docs/                    Testing, architecture notes and screenshots
+```
+
+## Security model
+
+- Every peer has an Ed25519 identity. The peer ID is derived from the public key.
+- The handshake signs a transcript containing both peers' ephemeral X25519 keys and nonces.
+- Session keys are derived with HKDF-SHA256 and frames are sealed with ChaCha20-Poly1305 using a
+  monotonically increasing nonce counter.
+- Invite tokens grant admission to private rooms. Room codes alone do not authenticate.
+- Incoming file transfers require explicit approval and are verified with SHA-256.
+- The local media server binds to `127.0.0.1` and requires a per-run token in the URL.
+- There is no central server, telemetry, analytics or AI processing.
+
+This is a local-network social app, not an anonymity tool. Do not expose the listener port directly
+to the public internet.
+
+## Data locations
+
+Application data is stored in the Tauri app-data directory (on Windows typically
+`%APPDATA%\app.seekplay.desktop`):
+
+- `identity.json` — private identity material. Protect this file.
+- `settings.json`, `library.json`, `friends.json`, `activity.json`
+- `profile/` — imported profile avatar
+- `chat/<room>.json` — room chat history
+- `chat/attachments/` — pasted images and cached files
+- `artwork/` — custom library artwork
+
+Clearing history in Settings removes watch progress, activity and finished transfers. "Delete local
+data" also removes the local profile, PIN, library index, friends, rooms, chat and imported avatars,
+then returns to signup. Neither action deletes your video files.
+
+## Community
+
+- [Contributing guide](CONTRIBUTING.md) — setup, checks, pull requests and releases.
+- [Changelog](CHANGELOG.md) — notable changes by release.
+- [Security policy](SECURITY.md) — supported versions and private vulnerability reporting.
+- [Code of conduct](CODE_OF_CONDUCT.md).
+
+## License
+
+SeekPlay is open source under the [MIT License](LICENSE). Third-party dependencies retain their own
+licenses; the bundled FFmpeg/FFprobe notices are included with the media tools.

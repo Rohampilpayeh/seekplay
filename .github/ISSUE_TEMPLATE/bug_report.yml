@@ -1,0 +1,60 @@
+name: Bug report
+description: Report something that is broken or behaves unexpectedly.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. Do not include private keys, invite tokens, API
+        keys, personal media, or other sensitive data. Security vulnerabilities should be reported
+        privately through the Security tab instead.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the problem and what you expected instead.
+      placeholder: Playback stops when a guest joins the room…
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: List the smallest set of steps that reliably reproduces the issue.
+      placeholder: |
+        1. Create a private room
+        2. Choose a local MKV file
+        3. Invite a second PC
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: SeekPlay version
+      description: Find this in Settings → Updates.
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 23H2 x64
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant diagnostics
+      description: Paste the relevant part of Settings → Diagnostics, with private data removed.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues for this problem.
+          required: true
+        - label: I removed private keys, tokens, API keys, and personal paths from this report.
+          required: true

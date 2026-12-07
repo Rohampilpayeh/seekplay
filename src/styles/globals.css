@@ -1,0 +1,190 @@
+@font-face {
+  font-family: "InterVariable";
+  src: url("../assets/fonts/InterVariable.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Light workspace, dark navy rail. */
+  :root,
+  .light {
+    --background: 45 22% 96%; /* warm workspace */
+    --foreground: 220 39% 12%; /* #131B2B */
+    --card: 0 0% 100%;
+    --elevated: 150 12% 94%;
+    --border: 45 12% 87%;
+    --input: 45 10% 80%;
+    --ring: 197 34% 42%;
+    --muted: 200 20% 94%;
+    --muted-foreground: 215 14% 40%;
+    --accent: 195 28% 50%; /* #5B91A3 */
+    --accent-strong: 197 34% 32%;
+    --accent-soft: 157 39% 86%; /* #CFEAE0 */
+    --accent-foreground: 0 0% 100%;
+    --highlight: 157 39% 86%; /* #CFEAE0 */
+    --success: 158 45% 33%;
+    --warning: 36 72% 38%;
+    --danger: 354 60% 48%;
+    --overlay: 220 30% 20%;
+    --sidebar: 220 39% 12%; /* #131B2B */
+    --sidebar-foreground: 210 30% 94%;
+    --sidebar-muted: 215 16% 68%;
+    --sidebar-border: 218 26% 20%;
+    --sidebar-hover: 218 28% 17%;
+    --sidebar-active: 217 32% 24%;
+  }
+
+  .dark {
+    --background: 222 24% 6%;
+    --foreground: 220 20% 96%;
+    --card: 220 24% 11%;
+    --elevated: 220 28% 15%;
+    --border: 217 22% 20%;
+    --input: 217 22% 24%;
+    --ring: 249 100% 76%;
+    --muted: 220 20% 14%;
+    --muted-foreground: 217 16% 62%;
+    --accent: 188 40% 58%;
+    --accent-strong: 188 40% 58%;
+    --accent-soft: 188 30% 20%;
+    --accent-foreground: 222 40% 8%;
+    --highlight: 188 30% 22%;
+    --success: 158 62% 50%;
+    --warning: 40 74% 63%;
+    --danger: 354 68% 66%;
+    --overlay: 225 40% 3%;
+    --sidebar: 222 26% 9%;
+    --sidebar-foreground: 220 20% 96%;
+    --sidebar-muted: 217 16% 62%;
+    --sidebar-border: 217 22% 18%;
+    --sidebar-hover: 220 24% 14%;
+    --sidebar-active: 220 26% 18%;
+  }
+
+  * {
+    border-color: hsl(var(--border));
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family:
+      "InterVariable", "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 20px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow: hidden;
+    user-select: text;
+    -webkit-user-select: text;
+    font-feature-settings:
+      "cv05" 1,
+      "cv11" 1,
+      "ss03" 1;
+  }
+
+  ::selection {
+    background: hsl(var(--accent) / 0.28);
+    color: hsl(var(--foreground));
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring) / 0.75);
+    outline-offset: 2px;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  button,
+  [role="button"] {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+}
+
+@layer utilities {
+  .reduce-motion *,
+  .reduce-motion *::before,
+  .reduce-motion *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  html[data-density="compact"] {
+    font-size: 13.5px;
+  }
+  .scrollbar-slim {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+  .scrollbar-slim::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .scrollbar-slim::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scrollbar-slim::-webkit-scrollbar-thumb {
+    background: hsl(var(--border));
+    border-radius: 8px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  .scrollbar-slim::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--input));
+    background-clip: padding-box;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .drag-region {
+    -webkit-app-region: drag;
+    app-region: drag;
+  }
+  .no-drag {
+    -webkit-app-region: no-drag;
+    app-region: no-drag;
+  }
+  .text-balance {
+    text-wrap: balance;
+  }
+  .kbd {
+    @apply inline-flex h-5 min-w-5 items-center justify-center rounded border border-border bg-elevated px-1 font-sans text-2xs font-medium text-muted-foreground;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

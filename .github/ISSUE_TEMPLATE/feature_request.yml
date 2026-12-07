@@ -1,0 +1,42 @@
+name: Feature request
+description: Suggest an improvement or new capability.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the use case rather than only the proposed UI or implementation.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What should SeekPlay do? Include alternatives you considered.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Playback and subtitles
+        - Rooms and synchronisation
+        - Chat and transfers
+        - Media library
+        - Networking and discovery
+        - Settings and onboarding
+        - Installation and updates
+        - Other
+    validations:
+      required: true
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: Local-first check
+      description: SeekPlay does not require a cloud account, central video server, or telemetry.
+      options:
+        - label: This request does not require a mandatory cloud account or central media server.
+          required: true

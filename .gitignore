@@ -1,0 +1,31 @@
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.local
+
+src-tauri/target/
+src-tauri/gen/
+
+# Signing material must never be committed.
+*.key
+*.pem
+seekplay-updater.key
+
+# Editor and OS noise
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Build metadata
+*.tsbuildinfo
+
+# Media tools are downloaded/prepared locally, never committed.
+src-tauri/binaries/
+
+# Local design references and scratch output
+refrence/
+tmp-shots/
+tmp-*.png

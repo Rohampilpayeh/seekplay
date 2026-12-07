@@ -1,0 +1,15 @@
+# Normalise source files to LF in the repository while keeping binary assets untouched.
+* text=auto eol=lf
+
+*.png binary
+*.ico binary
+*.icns binary
+*.bmp binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.woff binary
+*.woff2 binary
+*.wasm binary
+*.exe binary
+*.dll binary
