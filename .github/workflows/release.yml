@@ -50,8 +50,15 @@ jobs:
             Download the `.exe` installer below for Windows 10/11 x64. FFmpeg and FFprobe are
             included; no separate media-tool installation is required.
 
-            When the updater signing secrets are configured, the signed updater manifest
-            (`latest.json`) and signature are published alongside the installer.
+            The signed updater manifest (`latest.json`) and signature are published alongside the
+            installer. SeekPlay 1.0.1 and later can check Settings → Updates and install new signed
+            releases from GitHub or a custom update site.
+
+            Verify the download with `SHA256SUMS.txt`:
+
+            ```powershell
+            Get-FileHash .\SeekPlay_*_x64-setup.exe -Algorithm SHA256
+            ```
 
             The installer is not Authenticode-signed, so Windows SmartScreen may warn about an
             unknown publisher. Verify the download came from this repository before running it.
