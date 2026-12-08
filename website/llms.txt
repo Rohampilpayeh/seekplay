@@ -15,6 +15,9 @@
 - Checksums: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/SHA256SUMS.txt
 - Signed updater manifest: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/latest.json
 - 1.1.1 release notes: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.1.1
+- Launch video (20s, 1080p MP4): https://seekplay.nxxgfwcycvvioyn07.workers.dev/assets/launch.mp4
+- Launch video, Instagram Story (20s, 1080x1920 MP4): https://seekplay.nxxgfwcycvvioyn07.workers.dev/assets/launch-story.mp4
+- Launch video on GitHub: https://github.com/Rohampilpayeh/seekplay/releases/download/v1.1.1/SeekPlay-launch.mp4
 - 1.1.0 release notes: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.1.0
 
 ## What it does
