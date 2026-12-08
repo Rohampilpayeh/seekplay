@@ -1,6 +1,6 @@
 import type { AppSettings, AppSnapshot, PlayerPrefs } from "@/types";
 
-export const APP_VERSION = "1.0.1";
+export const APP_VERSION = "1.1.0";
 
 export const DEFAULT_PLAYER: PlayerPrefs = {
   defaultRate: 1,
@@ -99,6 +99,7 @@ export function emptySnapshot(): AppSnapshot {
       heartbeatMs: 2000,
       reconnects: 0,
       relayConfigured: false,
+      relayActive: false,
       lastError: null,
       startedAt: null,
     },

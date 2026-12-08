@@ -25,6 +25,11 @@ Thumbs.db
 # Media tools are downloaded/prepared locally, never committed.
 src-tauri/binaries/
 
+# Relay worker dependencies and local state
+relay/node_modules/
+relay/.wrangler/
+relay/.dev.vars
+
 # Local design references and scratch output
 refrence/
 tmp-shots/

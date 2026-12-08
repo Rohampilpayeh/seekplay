@@ -1253,11 +1253,17 @@ function ConnectionPanel({ room }: { room: Room }) {
           <dl className="space-y-1.5 text-2xs">
             <Row
               label="Transport"
-              value={me?.transport === "none" ? "Local" : "TCP · ChaCha20-Poly1305"}
+              value={
+                me?.transport === "relay"
+                  ? "Relay · ChaCha20-Poly1305"
+                  : me?.transport === "none"
+                    ? "Local"
+                    : "TCP · ChaCha20-Poly1305"
+              }
             />
             <Row label="Ping" value={me?.rttMs != null ? `${me.rttMs} ms` : "Unavailable"} />
             <Row label="Host" value={host?.username ?? room.hostName} />
-            <Row label="Relay" value="Not available in this build" />
+            <Row label="Relay" value={me?.transport === "relay" ? "In use" : "Standby"} />
             <Row label="Last sync" value={formatRelativeTime(room.playback.updatedAt)} />
             <Row label="Sequence" value={String(room.playback.seq)} />
           </dl>

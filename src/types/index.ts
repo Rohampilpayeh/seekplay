@@ -1,4 +1,4 @@
-export type TransportKind = "quic" | "tcp" | "none";
+export type TransportKind = "quic" | "tcp" | "relay" | "none";
 export type Quality = "excellent" | "good" | "fair" | "poor" | "unknown";
 export type PeerSource = "lan" | "manual" | "friend";
 export type PlaybackMode = "sync_local" | "host_stream" | "shared_download";
@@ -250,6 +250,7 @@ export interface NetworkStatus {
   heartbeatMs: number;
   reconnects: number;
   relayConfigured: boolean;
+  relayActive: boolean;
   lastError: string | null;
   startedAt: string | null;
 }

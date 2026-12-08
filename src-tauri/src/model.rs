@@ -1,12 +1,13 @@
 use serde::{Deserialize, Serialize};
 
-pub const APP_VERSION: &str = "1.0.1";
+pub const APP_VERSION: &str = "1.1.0";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum TransportKind {
     Quic,
     Tcp,
+    Relay,
     #[default]
     None,
 }
@@ -16,6 +17,7 @@ impl TransportKind {
         match self {
             TransportKind::Quic => "quic",
             TransportKind::Tcp => "tcp",
+            TransportKind::Relay => "relay",
             TransportKind::None => "none",
         }
     }
@@ -532,6 +534,7 @@ pub struct NetworkStatus {
     pub heartbeat_ms: u64,
     pub reconnects: u64,
     pub relay_configured: bool,
+    pub relay_active: bool,
     #[serde(default)]
     pub last_error: Option<String>,
     #[serde(default)]
@@ -552,6 +555,7 @@ impl Default for NetworkStatus {
             heartbeat_ms: 2000,
             reconnects: 0,
             relay_configured: false,
+            relay_active: false,
             last_error: None,
             started_at: None,
         }

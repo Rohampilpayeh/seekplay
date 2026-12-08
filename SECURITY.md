@@ -27,7 +27,10 @@ SeekPlay is a local-first desktop application:
 - Private rooms require an invite token; a room code alone does not authenticate.
 - Incoming transfers require explicit approval and are SHA-256 verified.
 - The media server binds to `127.0.0.1` and requires a per-run token.
-- There is no central server, telemetry, analytics, or AI processing.
+- Internet rooms may use an optional relay (a Cloudflare Worker). The relay only forwards the
+  already-encrypted peer stream and cannot read chats, files, room state or media. Room approval,
+  passwords and invite tokens are enforced by the app, not the relay.
+- There is no telemetry, analytics, or AI processing.
 
 SeekPlay is not an anonymity tool. Do not expose its listener port directly to the public internet.
 Protect `%APPDATA%\app.seekplay.desktop\identity.json`, which contains the local private identity.

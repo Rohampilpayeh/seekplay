@@ -119,7 +119,7 @@ function seed(): AppSnapshot {
     connected: false,
   };
   return {
-    version: "1.0.1",
+    version: "1.1.0",
     identity: { peerId: "peer_you", publicKey: "", createdAt: iso(-1000 * 60 * 60 * 24 * 30) },
     settings,
     network: {
@@ -133,7 +133,8 @@ function seed(): AppSnapshot {
       listenPort: 47830,
       heartbeatMs: 2000,
       reconnects: 0,
-      relayConfigured: false,
+      relayConfigured: true,
+      relayActive: true,
       lastError: null,
       startedAt: iso(-1000 * 60 * 38),
     },

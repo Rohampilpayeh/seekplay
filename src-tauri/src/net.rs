@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use mdns_sd::{ServiceDaemon, ServiceEvent, ServiceInfo};
 use rand::RngCore;
 use sha2::{Digest, Sha256};
-use tokio::io::AsyncWriteExt;
+use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt, DuplexStream};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::mpsc;
 use tokio::time::timeout;
@@ -161,7 +161,7 @@ pub async fn start(inner: Arc<Inner>) -> Result<(), String> {
         runtime.discovery_enabled = settings.network.discovery_enabled;
         runtime.heartbeat_ms = settings.network.heartbeat_ms.clamp(500, 30_000);
         runtime.preferred_transport = TransportKind::Tcp;
-        runtime.relay_configured = !settings.network.relay_address.trim().is_empty();
+        runtime.relay_configured = crate::relay::is_configured(&inner);
         runtime.started_at = Some(now());
         runtime.last_error = None;
     }
@@ -449,10 +449,34 @@ pub fn broadcast_profile(inner: &Arc<Inner>) {
 
 pub async fn accept_connection(
     inner: Arc<Inner>,
-    mut stream: TcpStream,
+    stream: TcpStream,
     address: SocketAddr,
 ) -> Result<(), String> {
     stream.set_nodelay(true).ok();
+    accept_stream(
+        inner,
+        stream,
+        address.ip().to_string(),
+        address.port(),
+        TransportKind::Tcp,
+    )
+    .await
+}
+
+pub async fn accept_relay_stream(inner: Arc<Inner>, stream: DuplexStream) -> Result<(), String> {
+    accept_stream(inner, stream, "relay".into(), 0, TransportKind::Relay).await
+}
+
+async fn accept_stream<S>(
+    inner: Arc<Inner>,
+    mut stream: S,
+    label: String,
+    fallback_port: u16,
+    transport: TransportKind,
+) -> Result<(), String>
+where
+    S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
+{
     let client = timeout(
         Duration::from_secs(10),
         protocol::read_handshake(&mut stream),
@@ -484,7 +508,7 @@ pub async fn accept_connection(
         client.device_name.clone(),
         client.avatar_color.clone(),
         client.room_code.clone(),
-        address.ip().to_string(),
+        label.clone(),
         if client.listen_port > 0 {
             client.listen_port
         } else {
@@ -493,24 +517,21 @@ pub async fn accept_connection(
                 .read()
                 .get(&client.peer_id)
                 .map(|peer| peer.port)
-                .unwrap_or(address.port())
+                .unwrap_or(fallback_port)
         },
-        TransportKind::Tcp,
+        transport,
         stream,
         server_cipher,
         client_cipher,
     )
     .await?;
 
-    inner.log(
-        "info",
-        format!("{} connected from {}", client.username, address.ip()),
-    );
+    inner.log("info", format!("{} connected via {label}", client.username));
     Ok(())
 }
 
 #[allow(clippy::too_many_arguments)]
-async fn register_connection(
+async fn register_connection<S>(
     inner: Arc<Inner>,
     peer_id: String,
     username: String,
@@ -520,10 +541,13 @@ async fn register_connection(
     address: String,
     port: u16,
     transport: TransportKind,
-    stream: TcpStream,
+    stream: S,
     send_cipher: Cipher,
     recv_cipher: Cipher,
-) -> Result<(), String> {
+) -> Result<(), String>
+where
+    S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
+{
     if inner.is_blocked(&peer_id) {
         return Err("This peer is blocked".into());
     }
@@ -532,7 +556,7 @@ async fn register_connection(
         .read()
         .iter()
         .any(|friend| friend.peer_id == peer_id);
-    let (reader, writer) = stream.into_split();
+    let (reader, writer) = tokio::io::split(stream);
     let (tx, rx) = mpsc::unbounded_channel::<Msg>();
 
     {
@@ -652,7 +676,7 @@ pub async fn connect_addr(
         .connect_timeout_ms
         .clamp(2000, 60_000);
     let target = format!("{address}:{port}");
-    let mut stream = timeout(
+    let stream = timeout(
         Duration::from_millis(timeout_ms),
         TcpStream::connect((address, port)),
     )
@@ -660,7 +684,35 @@ pub async fn connect_addr(
     .map_err(|_| format!("Timed out connecting to {target}"))?
     .map_err(|error| format!("Could not connect to {target}: {error}"))?;
     stream.set_nodelay(true).ok();
+    connect_stream(
+        inner,
+        stream,
+        expected,
+        address.to_string(),
+        port,
+        TransportKind::Tcp,
+    )
+    .await
+}
 
+pub async fn connect_relay_stream(
+    inner: Arc<Inner>,
+    stream: DuplexStream,
+) -> Result<String, String> {
+    connect_stream(inner, stream, None, "relay".into(), 0, TransportKind::Relay).await
+}
+
+async fn connect_stream<S>(
+    inner: Arc<Inner>,
+    mut stream: S,
+    expected: Option<&str>,
+    label: String,
+    fallback_port: u16,
+    transport: TransportKind,
+) -> Result<String, String>
+where
+    S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
+{
     let settings = inner.settings.read().clone();
     let (client, secret) = crypto::new_hello(
         &inner.identity.read(),
@@ -697,9 +749,9 @@ pub async fn connect_addr(
         server.device_name.clone(),
         server.avatar_color.clone(),
         server.room_code.clone(),
-        address.to_string(),
-        port,
-        TransportKind::Tcp,
+        label,
+        fallback_port,
+        transport,
         stream,
         client_cipher,
         server_cipher,
@@ -739,7 +791,10 @@ pub fn handle_disconnect(inner: Arc<Inner>, peer_id: String) {
         let peers = inner.peers.read();
         peers
             .get(&peer_id)
-            .map(|peer| peer.friend || peer.source == PeerSource::Manual)
+            .map(|peer| {
+                peer.transport != TransportKind::Relay
+                    && (peer.friend || peer.source == PeerSource::Manual)
+            })
             .unwrap_or(false)
     };
     if should_retry && !inner.shutting_down.load(Ordering::Relaxed) {

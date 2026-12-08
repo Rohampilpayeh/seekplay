@@ -383,7 +383,16 @@ export function DiagnosticsPage() {
                   : network.transport.toUpperCase()
               }
             />
-            <Row label="Relay" value="Not available" />
+            <Row
+              label="Relay"
+              value={
+                network.relayActive
+                  ? "Connected"
+                  : network.relayConfigured
+                    ? "Configured"
+                    : "Not configured"
+              }
+            />
             <Row label="Heartbeat" value={`${network.heartbeatMs} ms`} />
             <Row label="Uptime" value={formatUptime(diagnostics.uptimeSec)} />
             <Row

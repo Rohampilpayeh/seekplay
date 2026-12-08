@@ -35,7 +35,23 @@ export function NetworkSettings() {
   const network = snapshot.settings.network;
   const status = snapshot.network;
   const [address, setAddress] = useState("");
+  const [relay, setRelay] = useState(network.relayAddress);
   const [busy, setBusy] = useState<string | null>(null);
+
+  const saveRelay = () => {
+    updateSettings((settings) => {
+      settings.network.relayAddress = relay.trim();
+    });
+    toast.success(relay.trim() ? "Relay server saved" : "Using the default relay");
+  };
+
+  const resetRelay = () => {
+    setRelay("");
+    updateSettings((settings) => {
+      settings.network.relayAddress = "";
+    });
+    toast.success("Using the default relay");
+  };
 
   const run = async (label: string, action: () => Promise<typeof snapshot>) => {
     setBusy(label);
@@ -199,15 +215,46 @@ export function NetworkSettings() {
       </SettingsSection>
 
       <SettingsSection
-        title="Relay and NAT traversal"
-        description="Not available in this build. SeekPlay connects peers that can reach each other directly, on a LAN or over a VPN."
+        title="Internet relay"
+        description="Lets people join from different networks without port forwarding or a VPN. The relay only forwards encrypted traffic — it cannot read chats, files or media."
       >
         <SettingRow
-          title="Circuit relay"
-          description="No relay, hole punching or DCUtR is implemented. A relay address cannot be configured here."
+          title="Relay server"
+          description="Leave blank to use the public SeekPlay relay, or point this at your own Cloudflare deployment."
         >
-          <Badge variant="outline">Not available</Badge>
+          <div className="flex w-full max-w-md flex-wrap items-center gap-2">
+            <Input
+              value={relay}
+              onChange={(event) => setRelay(event.target.value)}
+              placeholder="https://seekplay-relay.nxxgfwcycvvioyn07.workers.dev"
+              className="min-w-0 flex-1 font-mono text-xs"
+            />
+            <Button size="sm" onClick={saveRelay} disabled={relay.trim() === network.relayAddress}>
+              Save
+            </Button>
+            {network.relayAddress ? (
+              <Button size="sm" variant="ghost" onClick={resetRelay}>
+                Use default
+              </Button>
+            ) : null}
+          </div>
         </SettingRow>
+        <SettingRow
+          title="Relay status"
+          description="The relay is contacted when you host a room and when a room code is not found on your local network."
+        >
+          <Badge variant={status.relayActive ? "success" : "outline"}>
+            {status.relayActive
+              ? "Connected"
+              : status.relayConfigured
+                ? "Ready"
+                : "Not configured"}
+          </Badge>
+        </SettingRow>
+        <SettingFootnote>
+          Relay changes apply to new rooms. Existing connections keep running over the relay they
+          started with. The relay never receives your media, keys or messages in readable form.
+        </SettingFootnote>
       </SettingsSection>
 
       <SettingsSection

@@ -12,6 +12,7 @@ mod mpv;
 mod net;
 mod players;
 mod protocol;
+mod relay;
 mod room;
 mod state;
 mod subtitles;
@@ -117,6 +118,7 @@ pub fn run() {
                 download_jobs: Mutex::new(HashMap::new()),
                 room_passwords: Mutex::new(HashMap::new()),
                 join_waiters: Mutex::new(HashMap::new()),
+                relay_tasks: Mutex::new(HashMap::new()),
                 shutting_down: AtomicBool::new(false),
             });
 
@@ -289,6 +291,7 @@ pub fn run() {
                 let inner = state.inner.clone();
                 mpv::stop(&inner);
                 crate::players::stop(&inner);
+                crate::relay::stop_all(&inner);
                 tauri::async_runtime::block_on(async move {
                     net::stop(inner.clone()).await;
                 });

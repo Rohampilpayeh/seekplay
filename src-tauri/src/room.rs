@@ -225,7 +225,13 @@ pub fn create_room(inner: &Arc<Inner>, config: RoomConfig) -> Result<CreateRoomR
     let code = crate::crypto::random_code();
     let token = crate::crypto::random_token(32);
     let room_id = format!("room_{}", uuid::Uuid::new_v4().simple());
-    let link = format!("seekplay://join/{code}?t={token}&h={host_address}&p={port}");
+    let relay_base = crate::relay::base(inner.as_ref());
+    let relay_param = if relay_base.trim().is_empty() {
+        String::new()
+    } else {
+        format!("&r={}", urlencoding::encode(&relay_base))
+    };
+    let link = format!("seekplay://join/{code}?t={token}&h={host_address}&p={port}{relay_param}");
     let created_at = now();
 
     let invite = Invite {
@@ -300,6 +306,9 @@ pub fn create_room(inner: &Arc<Inner>, config: RoomConfig) -> Result<CreateRoomR
         ),
     );
     inner.emit_state();
+    if !relay_base.trim().is_empty() {
+        crate::relay::start_host(inner, &room_id, &invite.code, &invite.token, &relay_base);
+    }
     let refresh = inner.clone();
     tauri::async_runtime::spawn(async move {
         let _ = net::refresh_discovery(refresh).await;
@@ -678,6 +687,12 @@ pub async fn join_room(inner: Arc<Inner>, input: JoinRoomInput) -> Result<JoinRo
     let parsed = parse_join_input(&raw)?;
     let code = normalize_code(&parsed.code);
 
+    let relay_base = parsed
+        .relay
+        .clone()
+        .filter(|value| !value.trim().is_empty())
+        .unwrap_or_else(|| crate::relay::base(inner.as_ref()));
+
     let mut host_address = parsed.host.clone();
     let mut host_port = parsed.port;
     let mut host_peer = None;
@@ -694,28 +709,39 @@ pub async fn join_room(inner: Arc<Inner>, input: JoinRoomInput) -> Result<JoinRo
                     .unwrap_or(false)
             })
             .cloned();
-        let Some(candidate) = candidate else {
-            return Err("No device on this network is advertising that room code. Ask the host for the invitation link.".into());
-        };
-        if !inner.connections.read().contains_key(&candidate.id) {
-            net::connect_peer(inner.clone(), &candidate.id).await?;
+        if let Some(candidate) = candidate {
+            if !inner.connections.read().contains_key(&candidate.id) {
+                net::connect_peer(inner.clone(), &candidate.id).await?;
+            }
+            host_address = candidate.address.clone();
+            host_port = candidate.port;
+            host_peer = Some(candidate.id);
         }
-        host_address = candidate.address.clone();
-        host_port = candidate.port;
-        host_peer = Some(candidate.id);
     }
 
-    if host_address.is_empty() || host_port == 0 {
-        return Err("The invitation does not contain a reachable host address".into());
-    }
-    if host_address == net::primary_address() && host_port == inner.network.read().listen_port {
-        return Err("You are already hosting this room on this device".into());
-    }
-
-    let peer_id = if let Some(peer_id) = host_peer {
-        peer_id
+    let peer_id = if host_address.is_empty() || host_port == 0 {
+        // The room code was not found on the local network, so use the relay.
+        crate::relay::join(&inner, &code, parsed.token.as_deref(), &relay_base).await?
     } else {
-        net::connect_addr(inner.clone(), &host_address, host_port, None).await?
+        if host_address == net::primary_address() && host_port == inner.network.read().listen_port {
+            return Err("You are already hosting this room on this device".into());
+        }
+        match host_peer {
+            Some(peer_id) => peer_id,
+            None => match net::connect_addr(inner.clone(), &host_address, host_port, None).await {
+                Ok(peer_id) => peer_id,
+                Err(direct_error) => {
+                    if relay_base.trim().is_empty() {
+                        return Err(direct_error);
+                    }
+                    crate::relay::join(&inner, &code, parsed.token.as_deref(), &relay_base)
+                        .await
+                        .map_err(|relay_error| {
+                            format!("{direct_error} The relay also failed: {relay_error}")
+                        })?
+                }
+            },
+        }
     };
 
     let request_id = format!("join_{}", uuid::Uuid::new_v4().simple());
@@ -815,6 +841,7 @@ struct ParsedJoin {
     token: Option<String>,
     host: String,
     port: u16,
+    relay: Option<String>,
 }
 
 fn parse_join_input(raw: &str) -> Result<ParsedJoin, String> {
@@ -835,6 +862,7 @@ fn parse_join_input(raw: &str) -> Result<ParsedJoin, String> {
         let mut token = None;
         let mut host = String::new();
         let mut port = 0u16;
+        let mut relay = None;
         for pair in query.split('&').filter(|pair| !pair.is_empty()) {
             let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
             let value = urlencoding::decode(value)
@@ -844,6 +872,7 @@ fn parse_join_input(raw: &str) -> Result<ParsedJoin, String> {
                 "t" => token = Some(value),
                 "h" => host = value,
                 "p" => port = value.parse().unwrap_or(0),
+                "r" => relay = Some(value),
                 _ => {}
             }
         }
@@ -852,6 +881,7 @@ fn parse_join_input(raw: &str) -> Result<ParsedJoin, String> {
             token,
             host,
             port,
+            relay,
         });
     }
     if raw.contains("://") {
@@ -862,6 +892,7 @@ fn parse_join_input(raw: &str) -> Result<ParsedJoin, String> {
         token: None,
         host: String::new(),
         port: 0,
+        relay: None,
     })
 }
 
@@ -906,6 +937,7 @@ pub fn close_room(inner: &Arc<Inner>, room_id: &str) -> Result<(), String> {
         },
     );
     inner.rooms.write().remove(room_id);
+    crate::relay::stop_host(inner, room_id);
     inner.room_passwords.lock().remove(room_id);
     inner
         .join_requests

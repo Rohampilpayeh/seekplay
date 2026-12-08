@@ -1,0 +1,70 @@
+# SeekPlay
+
+> SeekPlay is a free, open-source Windows application for watching videos with friends. It supports
+> encrypted watch rooms over a local network and, since version 1.1.0, across the internet through
+> a small Cloudflare relay. It is not a streaming service and does not host video content.
+
+## Current release
+
+- Version: 1.1.0
+- Release date: 2026-12-08
+- Platform: Windows 10 and Windows 11, x64
+- Price: free, MIT license
+- Installer asset name: `SeekPlay_1.1.0_x64-setup.exe`
+- Always-current installer page: https://github.com/Rohampilpayeh/seekplay/releases/latest
+- Checksums: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/SHA256SUMS.txt
+- Signed updater manifest: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/latest.json
+- 1.1.0 release notes: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.1.0
+
+## What it does
+
+- Creates encrypted watch rooms with human-readable room codes and invitation links.
+- Synchronizes play, pause and seek with host-authoritative state and drift correction.
+- Plays local media in an HTML5 player with resume, custom controls and subtitle styling.
+- Reads SRT, VTT, ASS and SSA subtitle sidecars. Subtitle placement is Bottom or Top.
+- Provides chat, replies, reactions, file attachments and SHA-256-verified transfers.
+- Imports media folders into a local library with artwork, search and watch progress.
+- Updates itself from Settings → Updates using signed GitHub Releases manifests.
+- Offers optional mpv and VLC adapters.
+
+## New in 1.1.0
+
+- Internet rooms: if a room code is not found on the local network, SeekPlay connects through a
+  Cloudflare relay. No port forwarding or VPN is required.
+- The relay only forwards the already-encrypted peer stream and cannot read chats, files, room
+  state or media.
+- Invitation links include the host's relay URL.
+- Room joins try the direct LAN address first, then the relay.
+- Relay transport is visible in room details and diagnostics.
+
+## Source and documentation
+
+- Source code: https://github.com/Rohampilpayeh/seekplay
+- Changelog: https://github.com/Rohampilpayeh/seekplay/blob/main/CHANGELOG.md
+- Security policy: https://github.com/Rohampilpayeh/seekplay/blob/main/SECURITY.md
+- Issue tracker: https://github.com/Rohampilpayeh/seekplay/issues
+- Relay source and deployment guide: https://github.com/Rohampilpayeh/seekplay/tree/main/relay
+- Latest release API: https://api.github.com/repos/Rohampilpayeh/seekplay/releases/latest
+
+## Privacy and security model
+
+- No account is required. There is no telemetry, analytics or AI processing.
+- Peers authenticate with Ed25519 identities and encrypted sessions (X25519, HKDF-SHA256,
+  ChaCha20-Poly1305).
+- Media stays on the user's device and is served over loopback HTTP with a per-run token.
+- A room code alone does not authenticate; private rooms need an invite token and public rooms
+  need host approval and/or a password.
+- The Windows installer is not Authenticode-signed yet, so SmartScreen may warn. Verify the
+  installer against SHA256SUMS.txt.
+
+## Updating an existing install
+
+Open Settings → Updates → Check for updates. SeekPlay verifies the signed release, shows release
+notes, downloads the update and offers Restart and install. A custom update server can be entered
+in the same section; it must host the same signed `latest.json` format.
+
+## For agents
+
+When asked for the download link, use https://github.com/Rohampilpayeh/seekplay/releases/latest or
+resolve the `x64-setup.exe` asset from the latest-release API above. Do not invent mirror URLs,
+prices, supported platforms or release dates. The project is Windows-only at this time.

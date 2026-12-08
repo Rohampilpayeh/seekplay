@@ -43,7 +43,7 @@ may show an unknown-publisher warning.
 Each release also publishes `SHA256SUMS.txt`. To verify a download in PowerShell:
 
 ```powershell
-Get-FileHash .\SeekPlay_1.0.1_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\SeekPlay_1.1.0_x64-setup.exe -Algorithm SHA256
 ```
 
 Compare the result with the matching line in the release's `SHA256SUMS.txt` before running the
@@ -54,6 +54,11 @@ installer.
 - **Local discovery and direct connections.** mDNS advertisement/browsing plus manual
   `host:port` connections. Connections use a custom authenticated, encrypted TCP transport
   (Ed25519 identity, X25519 ECDH, HKDF-SHA256, ChaCha20-Poly1305).
+- **Internet rooms through a relay.** When a room code is not found on the local network,
+  SeekPlay connects through a Cloudflare relay (configured in Settings → Network). The relay pairs
+  peers and forwards the same encrypted frames used on the LAN, so it cannot read chats, files,
+  room state or media. A self-hosted relay is supported, and invite links carry the host's relay
+  URL.
 - **Rooms.** Multi-step room creation (name, description, capacity, password, visibility,
   playback mode, permissions), unique room IDs, human room codes, invite tokens, invite links and
   QR codes. A room code alone never authenticates; private rooms require the invite token and
@@ -98,7 +103,7 @@ This section is deliberately explicit so the project is not mistaken for somethi
 | Area | Status |
 | --- | --- |
 | 21st.dev Magic MCP components | **Not used.** The configured MCP server named `21st` was not available in this environment. All UI was built by hand with Radix primitives and the project design system. |
-| libp2p / QUIC / Noise / DCUtR / relay | **Not used.** A custom encrypted TCP transport is implemented instead. There is no QUIC fallback, NAT traversal, hole punching or relay. |
+| libp2p / QUIC / Noise / DCUtR | **Not used.** A custom encrypted TCP transport is implemented instead. A small optional WebSocket relay (Cloudflare Worker) handles internet rooms; there is no QUIC fallback, hole punching or DCUtR. |
 | Physical two-PC LAN testing | **Not performed here.** The automated checks and local build pass, but the 20 physical scenarios in `docs/TESTING.md` still need to be run on real Windows machines. |
 | mpv and VLC playback | **Optional and untested.** The HTML5 player is the default. The adapters require a local mpv/VLC installation and a working IPC pipe or HTTP interface. |
 | Tauri runtime on this machine | **Verified.** `cargo build`, `cargo clippy`, the frontend production build, the NSIS bundle and a per-user install complete on Windows 11 with WebView2 installed. A clean-machine install still needs to be tried. |
@@ -196,9 +201,20 @@ manifest. The signature and package format are identical to GitHub-hosted update
 is required. Environment variables (`SEEKPLAY_UPDATE_ENDPOINT`, `SEEKPLAY_UPDATE_ENDPOINT_BETA` or
 `SEEKPLAY_UPDATE_BASE`) remain available for development and forks.
 
+### Internet rooms and the relay
+
+SeekPlay still prefers a direct LAN connection. If a room code is not advertised on the local
+network, the app connects through the relay configured in **Settings → Network → Internet relay**.
+The relay is a Cloudflare Worker that pairs one host with one guest and forwards the encrypted byte
+stream unchanged. Room approval, passwords and invite tokens are still enforced by the app.
+
+To deploy your own relay, see [`relay/README.md`](relay/README.md). The free Cloudflare Workers
+plan is sufficient for personal use.
+
 ## Project layout
 
 ```
+relay/                   Cloudflare Worker that pairs internet peers
 src/                     React + TypeScript frontend
   components/            Design-system primitives and shell
   features/              Dashboard, discovery, rooms, player, chat, library, transfers, settings…

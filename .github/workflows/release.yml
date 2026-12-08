@@ -50,8 +50,12 @@ jobs:
             Download the `.exe` installer below for Windows 10/11 x64. FFmpeg and FFprobe are
             included; no separate media-tool installation is required.
 
+            **What's new:** SeekPlay 1.1.0 adds internet rooms through a free Cloudflare relay, so
+            people on different networks can join without port forwarding or a VPN. The relay only
+            forwards the encrypted peer stream. See `CHANGELOG.md` for the full list.
+
             The signed updater manifest (`latest.json`) and signature are published alongside the
-            installer. SeekPlay 1.0.1 and later can check Settings → Updates and install new signed
+            installer. SeekPlay 1.1.0 and later can check Settings → Updates and install new signed
             releases from GitHub or a custom update site.
 
             Verify the download with `SHA256SUMS.txt`:

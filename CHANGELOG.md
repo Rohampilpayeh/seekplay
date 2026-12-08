@@ -3,6 +3,38 @@
 All notable changes to SeekPlay are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
 
+## [1.1.0] - 2026-12-08
+
+### Added
+
+- **Internet rooms through a relay.** If a room code is not advertised on the local network,
+  SeekPlay now connects through a Cloudflare relay, so people on different networks can join
+  without port forwarding or a VPN. The relay pairs peers and forwards the encrypted stream; it
+  cannot read chats, files, room state or media.
+- **Settings → Network → Internet relay** with a configurable relay URL, live status and a
+  **Use default** reset. Self-hosted relays are supported.
+- In-app updates remain available from **Settings → Updates**, including **Check for updates**,
+  release notes, download progress and **Restart and install**.
+- The relay transport is shown in room details and diagnostics.
+
+### Changed
+
+- Invitation links now include the host's relay URL, so guests use the same relay automatically.
+- Joining a room tries the direct LAN address first, then the relay, and reports a specific
+  reason when both fail.
+- Version bumped to 1.1.0.
+
+### Security
+
+- The relay is a dumb WebSocket byte pipe. The existing Ed25519/X25519 handshake and
+  ChaCha20-Poly1305 session still run end to end. Room approval, passwords and invite tokens are
+  enforced by the app, not the relay.
+
+### Notes
+
+- The relay protocol is covered by Rust unit tests and a local Worker smoke test. Two-PC internet
+  testing over a real Cloudflare deployment still needs to be performed.
+
 ## [1.0.1] - 2026-12-08
 
 ### Added
@@ -44,5 +76,6 @@ All notable changes to SeekPlay are documented here. The format follows
 
 - Media-tool and external-player child processes use hidden console creation flags on Windows.
 
+[1.1.0]: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.1.0
 [1.0.1]: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.0.1
 [1.0.0]: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.0.0

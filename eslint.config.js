@@ -4,7 +4,7 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   {
-    ignores: ["dist", "node_modules", "src-tauri", "scripts"],
+    ignores: ["dist", "node_modules", "src-tauri", "scripts", "relay", "website"],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

@@ -42,6 +42,7 @@ pub struct NetworkRuntime {
     pub last_error: Option<String>,
     pub preferred_transport: TransportKind,
     pub relay_configured: bool,
+    pub relay_active: bool,
     pub heartbeat_ms: u64,
 }
 
@@ -56,6 +57,7 @@ impl Default for NetworkRuntime {
             last_error: None,
             preferred_transport: TransportKind::None,
             relay_configured: false,
+            relay_active: false,
             heartbeat_ms: 2000,
         }
     }
@@ -121,6 +123,7 @@ pub struct Inner {
     pub download_jobs: Mutex<HashMap<String, tokio_util::sync::CancellationToken>>,
     pub room_passwords: Mutex<HashMap<String, String>>,
     pub join_waiters: Mutex<HashMap<String, tokio::sync::mpsc::UnboundedSender<Msg>>>,
+    pub relay_tasks: Mutex<HashMap<String, tauri::async_runtime::JoinHandle<()>>>,
     pub shutting_down: AtomicBool,
 }
 
@@ -299,6 +302,7 @@ impl Inner {
                 heartbeat_ms: runtime.heartbeat_ms,
                 reconnects: runtime.reconnects,
                 relay_configured: runtime.relay_configured,
+                relay_active: runtime.relay_active,
                 last_error: runtime.last_error.clone(),
                 started_at: runtime.started_at.clone(),
             },

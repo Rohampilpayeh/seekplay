@@ -61,7 +61,14 @@ pub fn report(inner: &Inner) -> String {
     let _ = writeln!(out, "  Quality: {:?}", network.quality);
     let _ = writeln!(out, "  Heartbeat: {} ms", network.heartbeat_ms);
     let _ = writeln!(out, "  Reconnects: {}", network.reconnects);
-    let _ = writeln!(out, "  Relay: not implemented in this build");
+    let relay_state = if network.relay_active {
+        "connected"
+    } else if network.relay_configured {
+        "configured, idle"
+    } else {
+        "not configured"
+    };
+    let _ = writeln!(out, "  Relay: {relay_state}");
     let _ = writeln!(
         out,
         "  Last error: {}",
