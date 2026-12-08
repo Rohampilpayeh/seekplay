@@ -35,6 +35,10 @@ refrence/
 tmp-shots/
 tmp-*.png
 
+# Generated launch-video output and local agent skills
+brag-output/
+.opencode/skills/
+
 # wrangler files
 .wrangler
 .dev.vars*

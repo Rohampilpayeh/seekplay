@@ -275,6 +275,15 @@ h3 {
   padding: 64px 0 0;
 }
 
+.video-frame video {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #000000;
+  box-shadow: var(--shadow);
+}
+
 .section-heading {
   max-width: 640px;
   margin-bottom: 28px;
