@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-pub const APP_VERSION: &str = "1.0.0";
+pub const APP_VERSION: &str = "1.0.1";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
@@ -712,6 +712,8 @@ pub struct UpdatePrefs {
     pub auto_check: bool,
     pub channel: String,
     pub last_checked: Option<String>,
+    /// Optional manifest host for people running their own update site. Empty uses GitHub Releases.
+    pub custom_endpoint: String,
 }
 
 impl Default for UpdatePrefs {
@@ -720,6 +722,7 @@ impl Default for UpdatePrefs {
             auto_check: true,
             channel: "stable".into(),
             last_checked: None,
+            custom_endpoint: String::new(),
         }
     }
 }

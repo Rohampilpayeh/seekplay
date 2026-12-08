@@ -3,6 +3,23 @@
 All notable changes to SeekPlay are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
 
+## [1.0.1] - 2026-12-08
+
+### Added
+
+- In-app updates from GitHub Releases with signed updater artifacts.
+- Optional **Custom update server** in Settings → Updates for a self-hosted update manifest.
+- Dependabot, release-note categories, code ownership, and expanded repository automation.
+
+### Changed
+
+- GitHub Actions now use current Node 24-backed action versions.
+- Normal contributor builds remain unsigned; release builds enable updater artifacts explicitly.
+
+### Fixed
+
+- Updated the transitive `minimatch` development dependency to resolve GHSA-3924-r96c-gp9w.
+
 ## [1.0.0] - 2026-12-07
 
 ### Added
@@ -27,4 +44,5 @@ All notable changes to SeekPlay are documented here. The format follows
 
 - Media-tool and external-player child processes use hidden console creation flags on Windows.
 
+[1.0.1]: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.0.1
 [1.0.0]: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.0.0

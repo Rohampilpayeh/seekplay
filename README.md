@@ -78,8 +78,9 @@ may show an unknown-publisher warning.
   including stable/beta update channels.
 - **System tray.** A tray icon offers Open SeekPlay and Quit; "Start minimized" launches straight to
   the tray, and "Launch at startup" registers the app with Windows.
-- **Packaging and updates.** Branded NSIS installer and a GitHub Actions release workflow. Signed
-  updater artifacts can be enabled after configuring a valid release key and update endpoint.
+- **Packaging and updates.** Branded NSIS installer and a GitHub Actions release workflow that
+  publishes signed updater artifacts. Updates can come from GitHub Releases or a custom update site
+  configured in Settings → Updates.
 
 ## What is not implemented or not verified
 
@@ -92,7 +93,7 @@ This section is deliberately explicit so the project is not mistaken for somethi
 | Physical two-PC LAN testing | **Not performed here.** The automated checks and local build pass, but the 20 physical scenarios in `docs/TESTING.md` still need to be run on real Windows machines. |
 | mpv and VLC playback | **Optional and untested.** The HTML5 player is the default. The adapters require a local mpv/VLC installation and a working IPC pipe or HTTP interface. |
 | Tauri runtime on this machine | **Verified.** `cargo build`, `cargo clippy`, the frontend production build, the NSIS bundle and a per-user install complete on Windows 11 with WebView2 installed. A clean-machine install still needs to be tried. |
-| Updater endpoint | **Configured for this repository.** Stable updates read `Rohampilpayeh/seekplay` releases and beta updates read the `beta` tag. A valid release signing key is still required before updater artifacts can be published. |
+| Updater endpoint | **Configured.** Stable updates read this repository's latest release and beta updates read the `beta` tag. Signed updater artifacts are enabled in the release workflow; a custom update site can be set in Settings → Updates. |
 | Code signing certificate | **Not included.** The NSIS installer is not Authenticode-signed. Windows SmartScreen may warn about an unknown publisher. |
 | Streaming and downloads | **Implemented; two-PC verification still needed.** Guests can watch the host's token-protected live stream or download it inside the room. A completed download is size-checked, indexed and selected for synchronized local playback automatically. |
 
@@ -141,8 +142,9 @@ npm run tauri build
 ```
 
 Artifacts are written under `src-tauri/target/release/bundle/`. Updater artifact generation is
-disabled until a release signing key and hosted update manifest are configured; enable
-`createUpdaterArtifacts` and configure `TAURI_SIGNING_PRIVATE_KEY` for signed update releases.
+disabled for normal local builds, so contributors do not need the release private key. The release
+workflow enables it with `--config '{"bundle":{"createUpdaterArtifacts":true}}'` and signs the
+resulting packages.
 
 The library is declared as `crate-type = ["rlib"]` in `src-tauri/Cargo.toml`. Tauri's template also
 builds `staticlib` and `cdylib` for mobile targets; those are omitted here because SeekPlay targets
@@ -151,27 +153,39 @@ iOS or Android targets.
 
 ### Updater signing
 
-Generate a key pair once:
-
-```powershell
-npx tauri signer generate --ci
-```
-
-Put the **public** key in `src-tauri/tauri.conf.json` under `plugins.updater.pubkey`. Store the
-**private** key and its password as GitHub Actions secrets:
+A release keypair is configured for this repository. The **public** key is embedded in
+`src-tauri/tauri.conf.json` under `plugins.updater.pubkey`; the **private** key and its password are
+stored only as GitHub Actions secrets:
 
 - `TAURI_SIGNING_PRIVATE_KEY`
 - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`
 
-Never commit the private key. The repository `.gitignore` excludes `*.key` and `*.pem`.
+Never commit the private key. The repository `.gitignore` excludes `*.key` and `*.pem`. To rotate the
+keypair, run `npx tauri signer generate --ci`, replace the public key and both secrets, and publish a
+new release. Clients running a build with the old public key must install the first release signed
+with the new key manually.
 
 CI at `.github/workflows/ci.yml` runs lint, type-checking, the production frontend build, Rust
 formatting, Clippy and tests on every pull request. The release workflow at
-`.github/workflows/release.yml` builds on `windows-latest` and publishes a draft release for tags
-matching `v*`; when the signing secrets are configured it also publishes signed updater artifacts.
+`.github/workflows/release.yml` builds on `windows-latest` and publishes a release for tags matching
+`v*`, including the signed installer, `latest.json` and signature required by the in-app updater.
 `STABLE_ENDPOINT` and `BETA_ENDPOINT` in `src-tauri/src/updater.rs` already target this repository,
 and can be overridden with environment variables for a fork. The beta channel expects a release
 tagged `beta` with its own `latest.json`.
+
+### Hosting updates on your own site
+
+Updates normally come from this repository's GitHub Releases. To use a future project website
+instead, open **Settings → Updates → Custom update server** and enter either:
+
+- a base URL such as `https://updates.example.com/seekplay` — SeekPlay requests
+  `.../latest.json` for stable and `.../beta/latest.json` for beta; or
+- a complete manifest URL such as `https://updates.example.com/seekplay/latest.json`.
+
+Host the Tauri-generated `latest.json`, installer and `.sig` files at the URLs referenced by that
+manifest. The signature and package format are identical to GitHub-hosted updates, so no code change
+is required. Environment variables (`SEEKPLAY_UPDATE_ENDPOINT`, `SEEKPLAY_UPDATE_ENDPOINT_BETA` or
+`SEEKPLAY_UPDATE_BASE`) remain available for development and forks.
 
 ## Project layout
 

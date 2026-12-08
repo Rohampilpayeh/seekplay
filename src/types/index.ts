@@ -311,6 +311,7 @@ export interface UpdatePrefs {
   autoCheck: boolean;
   channel: "stable" | "beta";
   lastChecked: string | null;
+  customEndpoint: string;
 }
 
 export interface DetectedPlayer {

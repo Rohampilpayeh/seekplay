@@ -59,9 +59,12 @@ Use concise, imperative messages that describe the change, for example:
 
 ## Releases
 
-Releases are tagged `vX.Y.Z`. The release workflow builds the Windows installer and creates a draft
-GitHub release. Signed updater artifacts require the `TAURI_SIGNING_PRIVATE_KEY` and
-`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` repository secrets; never commit the private key.
+Releases are tagged `vX.Y.Z`. The release workflow builds the Windows installer and publishes a
+GitHub release with signed updater artifacts (`latest.json` and its signature). Normal local builds
+do not create updater artifacts, so contributors do not need the signing key. Release signing uses
+the `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` repository secrets; never
+commit the private key. Users can also point Settings → Updates at a custom update site hosting the
+same manifest format.
 
 ## Reporting security issues
 

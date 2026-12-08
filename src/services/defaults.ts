@@ -1,6 +1,6 @@
 import type { AppSettings, AppSnapshot, PlayerPrefs } from "@/types";
 
-export const APP_VERSION = "1.0.0";
+export const APP_VERSION = "1.0.1";
 
 export const DEFAULT_PLAYER: PlayerPrefs = {
   defaultRate: 1,
@@ -74,7 +74,7 @@ export function defaultSettings(): AppSettings {
       publicVisibility: false,
       allowIncomingTransfers: false,
     },
-    updates: { autoCheck: true, channel: "stable", lastChecked: null },
+    updates: { autoCheck: true, channel: "stable", lastChecked: null, customEndpoint: "" },
     mediaFolders: [],
     startMinimized: false,
     launchOnStartup: false,

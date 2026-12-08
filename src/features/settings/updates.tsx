@@ -10,6 +10,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { SegmentedControl, SettingRow } from "@/components/shared/layout-bits";
 import { Badge, Progress } from "@/components/ui/primitives";
@@ -212,12 +213,34 @@ export function UpdatesSettings() {
             ]}
           />
         </SettingRow>
+        <SettingDivider />
+        <SettingRow
+          title="Custom update server"
+          description="Optional. Leave blank for GitHub Releases, or use your own site."
+        >
+          <Input
+            type="url"
+            value={updates.customEndpoint}
+            onChange={(event) =>
+              updateSettings((draft) => {
+                draft.updates.customEndpoint = event.target.value.trim();
+              })
+            }
+            placeholder="https://updates.example.com/seekplay"
+            aria-label="Custom update server"
+            autoComplete="off"
+            spellCheck={false}
+            className="h-8 w-64 text-xs"
+          />
+        </SettingRow>
         <SettingFootnote>
           {updates.lastChecked
             ? `Last checked ${formatRelativeTime(updates.lastChecked)}.`
             : "SeekPlay has not checked for updates yet."}{" "}
-          Update metadata is fetched from the configured release host; no personal information is
-          included.
+          {updates.customEndpoint
+            ? "Your custom server is used instead of GitHub. Enter a base URL or a full latest.json URL; the same signed manifest format is required."
+            : "Updates use GitHub Releases. To use your own site, enter its base URL or full latest.json URL above."}{" "}
+          No personal information is included in update checks.
         </SettingFootnote>
       </SettingsSection>
 

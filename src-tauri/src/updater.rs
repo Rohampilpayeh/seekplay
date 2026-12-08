@@ -25,10 +25,12 @@ const STABLE_ENDPOINT: &str =
 const BETA_ENDPOINT: &str =
     "https://github.com/Rohampilpayeh/seekplay/releases/download/beta/latest.json";
 
-/// The release host can be replaced without rebuilding: set `SEEKPLAY_UPDATE_ENDPOINT` (stable)
-/// or `SEEKPLAY_UPDATE_ENDPOINT_BETA` (beta), or a shared `SEEKPLAY_UPDATE_BASE` such as
-/// `https://downloads.example.com/seekplay`.
-fn endpoint_for(channel: &str) -> String {
+/// Resolves the update manifest URL. Environment variables are useful for development and forks;
+/// an optional custom endpoint in Settings lets a hosted update site replace GitHub Releases.
+/// A custom value can be a complete `latest.json` URL or a base URL such as
+/// `https://updates.example.com/seekplay`, which gets `/latest.json` (or `/beta/latest.json`)
+/// appended. The manifest and signed package format stays the same on either host.
+fn endpoint_for(channel: &str, custom_endpoint: &str) -> String {
     let beta = channel.eq_ignore_ascii_case("beta");
     let key = if beta {
         "SEEKPLAY_UPDATE_ENDPOINT_BETA"
@@ -51,6 +53,17 @@ fn endpoint_for(channel: &str) -> String {
             };
         }
     }
+    let custom = custom_endpoint.trim().trim_end_matches('/');
+    if !custom.is_empty() {
+        if custom.ends_with(".json") {
+            return custom.to_string();
+        }
+        return if beta {
+            format!("{custom}/beta/latest.json")
+        } else {
+            format!("{custom}/latest.json")
+        };
+    }
     if beta {
         BETA_ENDPOINT.to_string()
     } else {
@@ -62,7 +75,11 @@ pub async fn check(inner: Arc<Inner>, channel: Option<String>) -> Result<UpdateI
     let channel = channel
         .filter(|value| !value.trim().is_empty())
         .unwrap_or_else(|| inner.settings.read().updates.channel.clone());
-    let endpoint = endpoint_for(&channel);
+    let custom_endpoint = inner.settings.read().updates.custom_endpoint.clone();
+    let endpoint = endpoint_for(&channel, &custom_endpoint);
+    if !endpoint.starts_with("https://") && !endpoint.starts_with("http://") {
+        return Err("The update endpoint must start with https:// or http://".into());
+    }
     let url = endpoint
         .parse()
         .map_err(|error| format!("The update endpoint is invalid: {error}"))?;
@@ -211,5 +228,35 @@ pub async fn install(inner: Arc<Inner>) -> Result<(), String> {
     #[cfg(not(target_os = "windows"))]
     {
         inner.app.restart();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{endpoint_for, BETA_ENDPOINT, STABLE_ENDPOINT};
+
+    #[test]
+    fn github_is_the_default_host() {
+        assert_eq!(endpoint_for("stable", ""), STABLE_ENDPOINT);
+        assert_eq!(endpoint_for("beta", ""), BETA_ENDPOINT);
+    }
+
+    #[test]
+    fn custom_base_url_appends_channel_manifest() {
+        assert_eq!(
+            endpoint_for("stable", "https://updates.example.com/seekplay/"),
+            "https://updates.example.com/seekplay/latest.json"
+        );
+        assert_eq!(
+            endpoint_for("beta", "https://updates.example.com/seekplay"),
+            "https://updates.example.com/seekplay/beta/latest.json"
+        );
+    }
+
+    #[test]
+    fn custom_full_manifest_url_is_used_verbatim() {
+        let url = "https://updates.example.com/manifests/stable.json";
+        assert_eq!(endpoint_for("stable", url), url);
+        assert_eq!(endpoint_for("beta", url), url);
     }
 }

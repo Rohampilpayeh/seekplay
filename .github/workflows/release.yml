@@ -55,6 +55,10 @@ jobs:
 
             The installer is not Authenticode-signed, so Windows SmartScreen may warn about an
             unknown publisher. Verify the download came from this repository before running it.
-          releaseDraft: true
+          releaseDraft: false
           prerelease: false
-          args: "--target x86_64-pc-windows-msvc"
+          # Updater artifacts are enabled only for releases. Everyday contributor builds stay
+          # unsigned and do not need the private signing key.
+          args: >-
+            --target x86_64-pc-windows-msvc
+            --config '{"bundle":{"createUpdaterArtifacts":true}}'

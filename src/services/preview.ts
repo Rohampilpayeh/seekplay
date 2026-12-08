@@ -119,7 +119,7 @@ function seed(): AppSnapshot {
     connected: false,
   };
   return {
-    version: "1.0.0",
+    version: "1.0.1",
     identity: { peerId: "peer_you", publicKey: "", createdAt: iso(-1000 * 60 * 60 * 24 * 30) },
     settings,
     network: {
