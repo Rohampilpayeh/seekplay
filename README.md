@@ -40,6 +40,15 @@ Download the latest Windows installer from
 SeekPlay from the Start Menu. The installer is not Authenticode-signed yet, so Windows SmartScreen
 may show an unknown-publisher warning.
 
+Each release also publishes `SHA256SUMS.txt`. To verify a download in PowerShell:
+
+```powershell
+Get-FileHash .\SeekPlay_1.0.1_x64-setup.exe -Algorithm SHA256
+```
+
+Compare the result with the matching line in the release's `SHA256SUMS.txt` before running the
+installer.
+
 ## What works
 
 - **Local discovery and direct connections.** mDNS advertisement/browsing plus manual
