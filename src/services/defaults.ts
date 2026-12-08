@@ -1,6 +1,6 @@
 import type { AppSettings, AppSnapshot, PlayerPrefs } from "@/types";
 
-export const APP_VERSION = "1.1.0";
+export const APP_VERSION = "1.1.1";
 
 export const DEFAULT_PLAYER: PlayerPrefs = {
   defaultRate: 1,

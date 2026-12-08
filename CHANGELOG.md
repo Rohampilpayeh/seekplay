@@ -3,6 +3,25 @@
 All notable changes to SeekPlay are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
 
+## [1.1.1] - 2026-12-08
+
+### Fixed
+
+- VLC now always starts with the file's original aspect ratio and 1:1 zoom. A previous VLC
+  session could leave the player forcing a square picture after the `A` aspect-ratio hotkey was
+  pressed.
+
+### Added
+
+- A relay integration test that completes the real Ed25519/X25519 handshake and an encrypted
+  ping/pong between two independent identities through the public Cloudflare relay.
+
+### Changed
+
+- Website preview screenshot no longer includes the Windows taskbar, and the page gained a FAQ,
+  structured FAQ data and clearer search wording. Scroll-reveal animation was removed so all
+  content is visible immediately.
+
 ## [1.1.0] - 2026-12-08
 
 ### Added
@@ -76,6 +95,7 @@ All notable changes to SeekPlay are documented here. The format follows
 
 - Media-tool and external-player child processes use hidden console creation flags on Windows.
 
+[1.1.1]: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.1.1
 [1.1.0]: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.1.0
 [1.0.1]: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.0.1
 [1.0.0]: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.0.0

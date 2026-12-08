@@ -122,6 +122,10 @@ pub fn start(inner: &Arc<Inner>, path: &str, start_sec: f64) -> Result<ExternalS
     let mut command = std::process::Command::new(&executable);
     command.args([
         "--no-video-title-show",
+        // Start from the file's own aspect ratio and 1:1 zoom. VLC's `A` hotkey can
+        // otherwise leave a previous session forcing a square (1:1) picture.
+        "--aspect-ratio=",
+        "--zoom=1",
         "--fullscreen",
         "--extraintf",
         "http",

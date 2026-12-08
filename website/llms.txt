@@ -6,14 +6,15 @@
 
 ## Current release
 
-- Version: 1.1.0
+- Version: 1.1.1
 - Release date: 2026-12-08
 - Platform: Windows 10 and Windows 11, x64
 - Price: free, MIT license
-- Installer asset name: `SeekPlay_1.1.0_x64-setup.exe`
+- Installer asset name: `SeekPlay_1.1.1_x64-setup.exe`
 - Always-current installer page: https://github.com/Rohampilpayeh/seekplay/releases/latest
 - Checksums: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/SHA256SUMS.txt
 - Signed updater manifest: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/latest.json
+- 1.1.1 release notes: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.1.1
 - 1.1.0 release notes: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.1.0
 
 ## What it does
