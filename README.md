@@ -1,17 +1,37 @@
-# SeekPlay
+<div align="center">
+  <img src="public/app-icon.png" alt="SeekPlay logo" width="104" height="104">
 
-**Watch together. Stay connected.**
+  # SeekPlay
 
-SeekPlay is a local-first, peer-to-peer watch-together desktop app for Windows. It discovers friends
-on your local network, lets you create private rooms, and keeps playback of files you already own in
-sync — without a cloud account, a central video server, or cloud storage.
+  **Watch together. Stay connected.**
 
-[![CI](https://img.shields.io/github/actions/workflow/status/Rohampilpayeh/seekplay/ci.yml?branch=main&label=CI)](https://github.com/Rohampilpayeh/seekplay/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/Rohampilpayeh/seekplay?label=release)](https://github.com/Rohampilpayeh/seekplay/releases/latest)
-[![License: MIT](https://img.shields.io/badge/license-MIT-5B91A3)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-5B91A3)](#requirements)
+  Local-first, peer-to-peer watch-together for Windows. Discover friends on your network, create
+  private rooms, and keep playback of files you already own in sync — no cloud account, central
+  video server, or cloud storage.
+
+  [![CI](https://img.shields.io/github/actions/workflow/status/Rohampilpayeh/seekplay/ci.yml?branch=main&label=CI)](https://github.com/Rohampilpayeh/seekplay/actions/workflows/ci.yml)
+  [![Release](https://img.shields.io/github/v/release/Rohampilpayeh/seekplay?label=release)](https://github.com/Rohampilpayeh/seekplay/releases/latest)
+  [![Downloads](https://img.shields.io/github/downloads/Rohampilpayeh/seekplay/total?label=downloads)](https://github.com/Rohampilpayeh/seekplay/releases)
+  [![License: MIT](https://img.shields.io/badge/license-MIT-5B91A3)](LICENSE)
+  [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-5B91A3)](#requirements)
+</div>
 
 ![SeekPlay home screen](docs/screenshots/home.png)
+
+## Contents
+
+- [Download](#download)
+- [Features](#what-works)
+- [Current limitations](#what-is-not-implemented-or-not-verified)
+- [Requirements](#requirements)
+- [Development](#development)
+- [Checks](#checks)
+- [Building the installer](#building-the-installer)
+- [Project layout](#project-layout)
+- [Security model](#security-model)
+- [Data locations](#data-locations)
+- [Community](#community)
+- [License](#license)
 
 ## Download
 

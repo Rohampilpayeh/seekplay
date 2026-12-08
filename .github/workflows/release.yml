@@ -14,10 +14,10 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Check out the repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Install Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -47,13 +47,14 @@ jobs:
           releaseBody: |
             SeekPlay ${{ github.ref_name }} for Windows.
 
-            Download the `.exe` installer below. The updater manifest (`latest.json`) and
-            signature are published alongside it so installed copies can update themselves.
+            Download the `.exe` installer below for Windows 10/11 x64. FFmpeg and FFprobe are
+            included; no separate media-tool installation is required.
 
-            This release includes a signed updater package (`latest.json` with its signature) so
-            installed copies can update. The installer is not Authenticode-signed, so Windows
-            SmartScreen may warn about an unknown publisher. Verify the download came from this
-            repository before running it.
+            When the updater signing secrets are configured, the signed updater manifest
+            (`latest.json`) and signature are published alongside the installer.
+
+            The installer is not Authenticode-signed, so Windows SmartScreen may warn about an
+            unknown publisher. Verify the download came from this repository before running it.
           releaseDraft: true
           prerelease: false
           args: "--target x86_64-pc-windows-msvc"

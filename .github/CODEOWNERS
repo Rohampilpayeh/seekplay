@@ -1,0 +1,5 @@
+# Default owner for the whole repository. GitHub automatically requests a review on pull requests.
+* @Rohampilpayeh
+
+# Keep release and CI configuration reviewed.
+/.github/workflows/ @Rohampilpayeh
