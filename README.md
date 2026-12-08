@@ -35,6 +35,8 @@
 
 ## Download
 
+Project website: [**seekplay.nxxgfwcycvvioyn07.workers.dev**](https://seekplay.nxxgfwcycvvioyn07.workers.dev/).
+
 Download the latest Windows installer from
 [**GitHub Releases**](https://github.com/Rohampilpayeh/seekplay/releases/latest), run it, and launch
 SeekPlay from the Start Menu. The installer is not Authenticode-signed yet, so Windows SmartScreen

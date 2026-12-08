@@ -39,6 +39,7 @@
 
 ## Source and documentation
 
+- Website: https://seekplay.nxxgfwcycvvioyn07.workers.dev/
 - Source code: https://github.com/Rohampilpayeh/seekplay
 - Changelog: https://github.com/Rohampilpayeh/seekplay/blob/main/CHANGELOG.md
 - Security policy: https://github.com/Rohampilpayeh/seekplay/blob/main/SECURITY.md

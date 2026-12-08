@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://seekplay.pages.dev/sitemap.xml
+Sitemap: https://seekplay.nxxgfwcycvvioyn07.workers.dev/sitemap.xml

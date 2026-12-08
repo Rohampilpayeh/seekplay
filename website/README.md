@@ -17,20 +17,23 @@ library. It is plain HTML, CSS and a small script that resolves the latest GitHu
 The download button points at the current `x64-setup.exe` asset from the GitHub latest-release
 API. If the API is unavailable or rate-limited, the links fall back to the releases page.
 
-## Deploy to Cloudflare Pages (free)
+## Deploy to Cloudflare (free)
 
-From the repository root:
+The site is deployed as a static-assets Worker from the repository root:
 
 ```powershell
-npx wrangler pages deploy website --project-name=seekplay
+npx wrangler deploy
 ```
 
-The first run creates the project and prints a `*.pages.dev` URL. Set the same URL as the
-`canonical`, `og:url`, `og:image` and sitemap location if the project name differs. To use a custom
-domain later, add it in the Cloudflare Pages dashboard and update those URLs.
+`wrangler.jsonc` points the Worker's assets at `website/`. The current deployment is:
 
-For automatic deployments, connect the repository in **Workers & Pages → Pages → Connect to Git**
-and set the output directory to `website` with no build command.
+```text
+https://seekplay.nxxgfwcycvvioyn07.workers.dev
+```
+
+Cloudflare Pages is now part of Cloudflare Workers, so `wrangler pages deploy` delegates to the
+same command. If you deploy under a different name or add a custom domain, update `canonical`,
+`og:url`, `og:image` and `sitemap.xml` to match.
 
 ## Google Search Console
 
