@@ -9,7 +9,7 @@ library. It is plain HTML, CSS and a small script that resolves the latest GitHu
 | --- | --- |
 | `index.html` | Home page with release highlights and download links. |
 | `styles.css` | Layout and theme, including dark mode and reduced-motion support. |
-| `main.js` | Mobile nav, subtle scroll reveal, latest-release lookup. |
+| `main.js` | Mobile nav and latest-release lookup. Content is never hidden behind scroll animations. |
 | `llms.txt` | Concise project facts for AI agents and answer engines. |
 | `robots.txt`, `sitemap.xml` | Crawler discovery. |
 | `_headers` | Cloudflare Pages security and caching headers. |

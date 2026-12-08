@@ -18,30 +18,6 @@ function initNav() {
   });
 }
 
-function initReveal() {
-  const elements = document.querySelectorAll("[data-reveal]");
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  if (reduced || !("IntersectionObserver" in window)) {
-    elements.forEach((element) => element.classList.add("is-visible"));
-    return;
-  }
-
-  const observer = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("is-visible");
-          observer.unobserve(entry.target);
-        }
-      }
-    },
-    { rootMargin: "0px 0px -10% 0px", threshold: 0.05 },
-  );
-
-  elements.forEach((element) => observer.observe(element));
-}
-
 function formatBytes(bytes) {
   if (!Number.isFinite(bytes)) return null;
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
@@ -95,7 +71,6 @@ async function loadLatestRelease() {
 
 function init() {
   initNav();
-  initReveal();
   loadLatestRelease();
 
   const year = document.querySelector("[data-year]");

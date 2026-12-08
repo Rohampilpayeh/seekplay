@@ -430,4 +430,132 @@ mod tests {
         drop(client);
         let _ = tokio::time::timeout(Duration::from_secs(5), server).await;
     }
+
+    fn test_identity() -> crate::crypto::StoredIdentity {
+        use base64::Engine as _;
+        use ed25519_dalek::SigningKey;
+        use rand::rngs::OsRng;
+        use sha2::{Digest, Sha256};
+
+        let signing_key = SigningKey::generate(&mut OsRng);
+        let public = signing_key.verifying_key().to_bytes();
+        let encoder = base64::engine::general_purpose::STANDARD;
+        crate::crypto::StoredIdentity {
+            model: crate::model::Identity {
+                peer_id: format!("peer_{}", hex::encode(&Sha256::digest(public)[..8])),
+                public_key: encoder.encode(public),
+                created_at: chrono::Utc::now().to_rfc3339(),
+            },
+            secret_key: encoder.encode(signing_key.to_bytes()),
+        }
+    }
+
+    /// Full host/guest path over the public relay, including the real handshake
+    /// and an encrypted ping/pong. Run explicitly with `--ignored`.
+    #[tokio::test]
+    #[ignore = "uses the public relay"]
+    async fn two_peers_complete_an_encrypted_session_through_the_relay() {
+        use crate::protocol::{self, Msg};
+
+        let base = DEFAULT_RELAY_URL;
+        let code = crate::crypto::random_code();
+        let key = crate::crypto::random_token(16);
+
+        let control_url = ws_url(base, &[("room", &code), ("role", "control"), ("key", &key)]);
+        let (mut control, _) = tokio_tungstenite::connect_async(control_url)
+            .await
+            .expect("control connection");
+        let (slot_tx, slot_rx) = tokio::sync::oneshot::channel::<String>();
+        let control_task = tokio::spawn(async move {
+            while let Some(Ok(Message::Text(text))) = control.next().await {
+                let Ok(value) = serde_json::from_str::<serde_json::Value>(&text) else {
+                    continue;
+                };
+                if value.get("type").and_then(|value| value.as_str()) != Some("guest") {
+                    continue;
+                }
+                if let Some(slot) = value.get("slot").and_then(|value| value.as_str()) {
+                    let _ = slot_tx.send(slot.to_string());
+                    return;
+                }
+            }
+        });
+
+        let guest_url = ws_url(base, &[("room", &code), ("role", "guest"), ("token", "")]);
+        let guest = connect_stream(&guest_url).await.expect("guest stream");
+
+        let slot = tokio::time::timeout(Duration::from_secs(15), slot_rx)
+            .await
+            .expect("slot notification timed out")
+            .expect("slot notification");
+        let host_url = ws_url(
+            base,
+            &[
+                ("room", &code),
+                ("role", "host"),
+                ("slot", &slot),
+                ("token", ""),
+            ],
+        );
+        let host = connect_stream(&host_url).await.expect("host stream");
+
+        let server = tokio::spawn(async move {
+            let mut stream = host;
+            let client = protocol::read_handshake(&mut stream).await?;
+            let identity = test_identity();
+            let (hello, secret) = crate::crypto::new_hello(
+                &identity, "server", "Host", "Host PC", "#5B91A3", None, 47830,
+            )?;
+            protocol::write_handshake(&mut stream, &hello).await?;
+            let (mut recv_cipher, mut send_cipher) =
+                crate::crypto::complete_handshake(&client, secret, &client.nonce, &hello.nonce)?;
+            match protocol::read_msg(&mut stream, &mut recv_cipher).await? {
+                Msg::Ping { nonce, .. } => assert_eq!(nonce, 42),
+                other => panic!("unexpected message: {other:?}"),
+            }
+            protocol::write_msg(
+                &mut stream,
+                &mut send_cipher,
+                &Msg::Pong { nonce: 42, at: 7 },
+            )
+            .await?;
+            Ok::<(), String>(())
+        });
+
+        let mut stream = guest;
+        let identity = test_identity();
+        let (hello, secret) =
+            crate::crypto::new_hello(&identity, "client", "Guest", "Guest PC", "#5B91A3", None, 0)
+                .expect("client hello");
+        protocol::write_handshake(&mut stream, &hello)
+            .await
+            .expect("client handshake write");
+        let server_hello = protocol::read_handshake(&mut stream)
+            .await
+            .expect("server handshake read");
+        let (mut send_cipher, mut recv_cipher) = crate::crypto::complete_handshake(
+            &server_hello,
+            secret,
+            &hello.nonce,
+            &server_hello.nonce,
+        )
+        .expect("client handshake");
+        protocol::write_msg(
+            &mut stream,
+            &mut send_cipher,
+            &Msg::Ping { nonce: 42, at: 7 },
+        )
+        .await
+        .expect("ping");
+        match protocol::read_msg(&mut stream, &mut recv_cipher)
+            .await
+            .expect("pong")
+        {
+            Msg::Pong { nonce, .. } => assert_eq!(nonce, 42),
+            other => panic!("unexpected message: {other:?}"),
+        }
+
+        server.await.expect("server task").expect("server result");
+        control_task.abort();
+    }
 }

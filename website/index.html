@@ -8,6 +8,10 @@
       name="description"
       content="SeekPlay is a free Windows app for watching videos with friends. Encrypted rooms, synchronized playback, subtitles, chat and file transfers. New in 1.1.0: internet rooms without a VPN."
     />
+    <meta
+      name="keywords"
+      content="SeekPlay, SeekPlay download, watch together app, watch party app Windows, sync video with friends, watch movies with friends online, encrypted watch party, local-first video sync"
+    />
     <meta name="theme-color" content="#5b91a3" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href="https://seekplay.nxxgfwcycvvioyn07.workers.dev/" />
@@ -25,7 +29,7 @@
     <meta property="og:url" content="https://seekplay.nxxgfwcycvvioyn07.workers.dev/" />
     <meta property="og:image" content="https://seekplay.nxxgfwcycvvioyn07.workers.dev/assets/home.png" />
     <meta property="og:image:width" content="1440" />
-    <meta property="og:image:height" content="851" />
+    <meta property="og:image:height" content="828" />
     <meta property="og:image:alt" content="The SeekPlay desktop app" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="SeekPlay — Watch together. Stay connected." />
@@ -47,7 +51,71 @@
         "url": "https://seekplay.nxxgfwcycvvioyn07.workers.dev/",
         "downloadUrl": "https://github.com/Rohampilpayeh/seekplay/releases/latest",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-        "author": { "@type": "Organization", "name": "SeekPlay contributors" }
+        "author": { "@type": "Organization", "name": "SeekPlay contributors" },
+        "sameAs": ["https://github.com/Rohampilpayeh/seekplay"],
+        "featureList": [
+          "Encrypted watch rooms over LAN and internet",
+          "Synchronized video playback with friends",
+          "SRT, VTT, ASS and SSA subtitles",
+          "Chat, reactions and verified file transfers",
+          "In-app updates from Settings"
+        ]
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Is SeekPlay free?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. SeekPlay is free and open source under the MIT license. There is no account, subscription or analytics."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can SeekPlay connect people on different networks?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Since version 1.1.0, room codes work across the internet. If a room is not found on the local network, SeekPlay connects through a small Cloudflare relay, so no VPN or port forwarding is needed."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does SeekPlay upload my videos?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Media stays on your device and is served locally. The relay only forwards the encrypted peer stream and cannot read chats, files, room state or media."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I update SeekPlay?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Open Settings → Updates → Check for updates. SeekPlay verifies the signed release, shows the release notes, downloads it and offers Restart and install."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which platforms does SeekPlay support?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "SeekPlay currently provides a Windows 10 and Windows 11 x64 installer. FFmpeg and FFprobe are bundled."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do friends join a watch party?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Create a room, then share the invitation link or room code. Private rooms also require the invite token; public rooms require host approval and/or a password."
+            }
+          }
+        ]
       }
     </script>
     <script src="main.js" defer></script>
@@ -73,6 +141,7 @@
         <nav id="site-nav" class="site-nav" data-nav>
           <a href="#whats-new">What's new</a>
           <a href="#features">Features</a>
+          <a href="#faq">FAQ</a>
           <a href="#updates">Updates</a>
           <a href="#download">Download</a>
         </nav>
@@ -94,8 +163,9 @@
         <p class="eyebrow">SeekPlay 1.1.0</p>
         <h1>Watch together. Stay connected.</h1>
         <p class="lede">
-          SeekPlay is a free Windows app for watching videos with friends. Rooms are encrypted,
-          playback stays in sync, and now friends on other networks can join without a VPN.
+          SeekPlay is a free watch together app for Windows: create a watch party, share a room
+          code and sync video with friends. Rooms are encrypted, playback stays in sync, and now
+          friends on other networks can join without a VPN.
         </p>
         <div class="hero-actions">
           <a class="button" href="#download">Download for Windows</a>
@@ -110,7 +180,7 @@
         <p class="hero-note">Free · Windows 10/11 · No account · No analytics</p>
       </section>
 
-      <section class="container screenshot-section" data-reveal>
+      <section class="container screenshot-section">
         <figure class="screenshot-frame">
           <img
             src="assets/home.png"
@@ -123,7 +193,7 @@
       </section>
 
       <section class="container section" id="whats-new">
-        <div class="section-heading" data-reveal>
+        <div class="section-heading">
           <p class="eyebrow">Release highlights</p>
           <h2>What's new in 1.1.0</h2>
           <p>
@@ -132,21 +202,21 @@
           </p>
         </div>
         <div class="card-grid three">
-          <article class="card" data-reveal>
+          <article class="card">
             <h3>Internet rooms, no VPN</h3>
             <p>
               Room codes now work across networks. A small Cloudflare relay pairs peers, so a friend
               on another internet connection can join without port forwarding or extra software.
             </p>
           </article>
-          <article class="card" data-reveal>
+          <article class="card">
             <h3>Still private</h3>
             <p>
               The relay only forwards the encrypted peer stream. It cannot read chats, files, room
               state or media. Approval, passwords and invite tokens stay inside SeekPlay.
             </p>
           </article>
-          <article class="card" data-reveal>
+          <article class="card">
             <h3>Update from the app</h3>
             <p>
               Settings → Updates checks signed releases, shows what's new, downloads in the
@@ -155,7 +225,7 @@
             </p>
           </article>
         </div>
-        <p class="section-link" data-reveal>
+        <p class="section-link">
           <a class="text-link" href="https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.1.0">
             Read the full 1.1.0 release notes →
           </a>
@@ -163,47 +233,47 @@
       </section>
 
       <section class="container section" id="features">
-        <div class="section-heading" data-reveal>
+        <div class="section-heading">
           <p class="eyebrow">The essentials</p>
           <h2>A watch party that stays out of the way</h2>
         </div>
         <div class="card-grid three">
-          <article class="card" data-reveal>
+          <article class="card">
             <h3>Encrypted rooms</h3>
             <p>
               Ed25519 identities, X25519 key exchange and ChaCha20-Poly1305 sessions. Invite links
               carry a token; a room code alone never grants access.
             </p>
           </article>
-          <article class="card" data-reveal>
+          <article class="card">
             <h3>Synchronized playback</h3>
             <p>
               The host is authoritative for play, pause and seek. Guests correct small drift quietly
               instead of jumping around the timeline.
             </p>
           </article>
-          <article class="card" data-reveal>
+          <article class="card">
             <h3>Subtitles that behave</h3>
             <p>
               SRT, VTT, ASS and SSA sidecars with size, color, delay and Bottom/Top placement.
               Embedded tracks can be handled through mpv.
             </p>
           </article>
-          <article class="card" data-reveal>
+          <article class="card">
             <h3>Chat and transfers</h3>
             <p>
               Messages, replies, reactions and file attachments. GIF search uses your own GIPHY key;
               transfers are SHA-256 verified.
             </p>
           </article>
-          <article class="card" data-reveal>
+          <article class="card">
             <h3>Your media, your library</h3>
             <p>
               Folder import, artwork, search, resume and watch progress. Media is served locally;
               nothing is uploaded to a cloud library.
             </p>
           </article>
-          <article class="card" data-reveal>
+          <article class="card">
             <h3>Diagnostics you can read</h3>
             <p>
               Live RTT, jitter, loss and peer transport details, plus a copyable report when you
@@ -214,11 +284,11 @@
       </section>
 
       <section class="container section" id="how-it-works">
-        <div class="section-heading" data-reveal>
+        <div class="section-heading">
           <p class="eyebrow">Three steps</p>
           <h2>From download to movie night</h2>
         </div>
-        <ol class="steps" data-reveal>
+        <ol class="steps">
           <li>
             <span class="step-number">1</span>
             <div>
@@ -246,8 +316,61 @@
         </ol>
       </section>
 
+      <section class="container section" id="faq">
+        <div class="section-heading">
+          <p class="eyebrow">Questions</p>
+          <h2>SeekPlay FAQ</h2>
+        </div>
+        <div class="faq-list">
+          <details>
+            <summary>Is SeekPlay free?</summary>
+            <p>
+              Yes. SeekPlay is free and open source under the MIT license. There is no account,
+              subscription or analytics.
+            </p>
+          </details>
+          <details>
+            <summary>Can SeekPlay connect people on different networks?</summary>
+            <p>
+              Yes. Since version 1.1.0, room codes work across the internet. If a room is not found
+              on the local network, SeekPlay connects through a small Cloudflare relay, so no VPN
+              or port forwarding is needed.
+            </p>
+          </details>
+          <details>
+            <summary>Does SeekPlay upload my videos?</summary>
+            <p>
+              No. Media stays on your device and is served locally. The relay only forwards the
+              encrypted peer stream and cannot read chats, files, room state or media.
+            </p>
+          </details>
+          <details>
+            <summary>How do I update SeekPlay?</summary>
+            <p>
+              Open <strong>Settings → Updates → Check for updates</strong>. SeekPlay verifies the
+              signed release, shows the release notes, downloads it and offers
+              <strong>Restart and install</strong>.
+            </p>
+          </details>
+          <details>
+            <summary>Which platforms does SeekPlay support?</summary>
+            <p>
+              SeekPlay currently provides a Windows 10 and Windows 11 x64 installer. FFmpeg and
+              FFprobe are bundled.
+            </p>
+          </details>
+          <details>
+            <summary>How do friends join a watch party?</summary>
+            <p>
+              Create a room, then share the invitation link or room code. Private rooms also require
+              the invite token; public rooms require host approval and/or a password.
+            </p>
+          </details>
+        </div>
+      </section>
+
       <section class="container section" id="updates">
-        <div class="update-panel" data-reveal>
+        <div class="update-panel">
           <div>
             <p class="eyebrow">Already installed?</p>
             <h2>Update without visiting this page</h2>
@@ -267,12 +390,12 @@
       </section>
 
       <section class="container section" id="download">
-        <div class="section-heading" data-reveal>
+        <div class="section-heading">
           <p class="eyebrow">Windows installer</p>
           <h2>Download SeekPlay</h2>
           <p>FFmpeg and FFprobe are bundled. No separate media tools are needed.</p>
         </div>
-        <div class="download-panel" data-reveal>
+        <div class="download-panel">
           <div class="download-details">
             <p class="download-version" data-release-version>SeekPlay 1.1.0</p>
             <p class="download-meta" data-release-meta>Windows 10/11 x64 · Latest stable release</p>
