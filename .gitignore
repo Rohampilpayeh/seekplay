@@ -37,7 +37,10 @@ tmp-*.png
 
 # Generated launch-video output and local agent skills
 brag-output/
-.opencode/skills/
+.opencode/
+.agents/
+.taste-skill/
+skills-lock.json
 
 # wrangler files
 .wrangler

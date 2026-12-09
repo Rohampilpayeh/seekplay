@@ -56,10 +56,17 @@ activity. Do not buy backlinks or stuff keywords; both can hurt the site.
 
 ## Updating the site for a release
 
-- Update the version in the hero, the "What's new" section and the JSON-LD `softwareVersion`.
+- Update the version link in the header, the "What's new" section and the JSON-LD `softwareVersion`.
 - Update `llms.txt` with the new version, date and highlights.
 - Update `sitemap.xml` `lastmod`.
 - Keep the release-notes link pointed at the new tag.
+- Replace `assets/launch.mp4` and `assets/launch-poster.jpg` if the launch film changes.
+
+## Design system
+
+`../DESIGN.md` holds the tokens, type scale, spacing, surfaces, motion and accessibility rules this
+site is built from. `../docs/design-tooling.md` records which design skills were installed, how they
+were run against this page and which findings were fixed or waived.
 
 ## Local preview
 

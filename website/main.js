@@ -53,7 +53,7 @@ async function loadLatestRelease() {
 
     if (download) {
       download.href = installer?.browser_download_url || release.html_url;
-      download.textContent = installer ? `Download ${installer.name}` : "Download latest";
+      download.title = installer?.name || "Latest Windows installer";
     }
 
     if (meta) {
@@ -62,7 +62,7 @@ async function loadLatestRelease() {
       const date = release.published_at ? formatDate(release.published_at) : null;
       if (size) parts.push(size);
       if (date) parts.push(`Released ${date}`);
-      meta.textContent = parts.join(" · ");
+      meta.textContent = parts.join(", ");
     }
   } catch {
     // The static links still work when GitHub's API is unavailable or rate-limited.

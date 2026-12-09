@@ -1,23 +1,48 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-type="software">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>SeekPlay — Watch together, on your network or across the internet</title>
+    <meta name="page-type" content="software" />
+    <meta name="site-kind" content="software" />
+    <title>SeekPlay — Watch videos together on Windows</title>
     <meta
       name="description"
-      content="SeekPlay is a free Windows app for watching videos with friends. Encrypted rooms, synchronized playback, subtitles, chat and file transfers. New in 1.1.0: internet rooms without a VPN."
+      content="SeekPlay is a free Windows app for watching videos with friends. Encrypted rooms, synchronized playback, subtitles, chat and file transfers. Internet rooms without a VPN."
     />
     <meta
       name="keywords"
       content="SeekPlay, SeekPlay download, watch together app, watch party app Windows, sync video with friends, watch movies with friends online, encrypted watch party, local-first video sync"
     />
-    <meta name="theme-color" content="#5b91a3" />
+    <meta name="theme-color" content="#2a6274" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href="https://seekplay.nxxgfwcycvvioyn07.workers.dev/" />
-    <link rel="icon" type="image/png" href="assets/app-icon.png" />
+    <link rel="icon" type="image/png" href="assets/app-icon-96.png" />
     <link rel="manifest" href="site.webmanifest" />
+    <link
+      rel="preload"
+      href="assets/fonts/AtkinsonHyperlegible-Regular.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="preload" href="assets/home.webp" as="image" type="image/webp" />
     <link rel="stylesheet" href="styles.css" />
+    <noscript>
+      <style>
+        @media (max-width: 720px) {
+          .site-nav {
+            display: flex;
+            flex-basis: 100%;
+            flex-direction: column;
+            align-items: flex-start;
+          }
+          .nav-toggle {
+            display: none;
+          }
+        }
+      </style>
+    </noscript>
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="SeekPlay" />
@@ -126,7 +151,7 @@
     <header class="site-header">
       <div class="container header-inner">
         <a class="brand" href="#top" aria-label="SeekPlay home">
-          <img src="assets/app-icon.png" alt="" width="28" height="28" />
+          <img src="assets/app-icon-96.png" alt="" width="30" height="30" />
           <span>SeekPlay</span>
         </a>
         <button
@@ -138,113 +163,82 @@
         >
           Menu
         </button>
-        <nav id="site-nav" class="site-nav" data-nav>
-          <a href="#whats-new">What's new</a>
+        <nav id="site-nav" class="site-nav" data-nav aria-label="Sections">
+          <a href="#new">What's new</a>
+          <a href="#how">Movie night</a>
           <a href="#features">Features</a>
-          <a href="#faq">FAQ</a>
-          <a href="#updates">Updates</a>
-          <a href="#download">Download</a>
+          <a href="#faq">Questions</a>
+          <a class="nav-download" href="#download">Download for Windows</a>
         </nav>
         <div class="header-actions">
           <a
-            class="text-link github-link"
-            href="https://github.com/Rohampilpayeh/seekplay"
+            class="version-link"
+            href="https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.1.1"
             rel="noopener"
           >
-            GitHub
+            v1.1.1
           </a>
-          <a class="button button-small" href="#download">Download</a>
+          <a class="button button-small" href="#download">Download for Windows</a>
         </div>
       </div>
     </header>
 
     <main id="main">
-      <section class="hero container" id="top">
-        <p class="eyebrow">SeekPlay 1.1.1</p>
-        <h1>Watch together. Stay connected.</h1>
-        <p class="lede">
-          SeekPlay is a free watch together app for Windows: create a watch party, share a room
-          code and sync video with friends. Rooms are encrypted, playback stays in sync, and now
-          friends on other networks can join without a VPN.
-        </p>
-        <div class="hero-actions">
-          <a class="button" href="#download">Download for Windows</a>
-          <a
-            class="button button-secondary"
-            href="https://github.com/Rohampilpayeh/seekplay"
-            rel="noopener"
-          >
-            View on GitHub
-          </a>
+      <section class="hero container" id="top" data-enter>
+        <div class="hero-copy">
+          <h1>Watch together.<br />Stay connected.</h1>
+          <p class="lede">
+            A free Windows app that keeps everyone's playback in sync, on your network or across the
+            internet.
+          </p>
+          <div class="hero-actions">
+            <a class="button" href="#download">Download for Windows</a>
+            <a class="text-link" href="https://github.com/Rohampilpayeh/seekplay" rel="noopener">
+              View on GitHub
+            </a>
+          </div>
+          <p class="hero-note">Free and open source. No account, no analytics.</p>
         </div>
-        <p class="hero-note">Free · Windows 10/11 · No account · No analytics</p>
-      </section>
-
-      <section class="container screenshot-section">
-        <figure class="screenshot-frame">
+        <figure class="hero-media">
           <img
-            src="assets/home.png"
+            src="assets/home.webp"
             width="1440"
-            height="851"
+            height="828"
             alt="SeekPlay's library and watch room on Windows"
             loading="eager"
+            fetchpriority="high"
           />
         </figure>
       </section>
 
-      <section class="container section" id="launch-video">
-        <div class="section-heading">
-          <p class="eyebrow">20 seconds</p>
-          <h2>Watch the launch video</h2>
-          <p>The whole pitch: your friend is not on your Wi-Fi, and that is fine.</p>
-        </div>
-        <div class="video-frame">
-          <video controls preload="none" poster="assets/launch-poster.jpg" playsinline>
-            <source src="assets/launch.mp4" type="video/mp4" />
-            Your browser does not support embedded video.
-            <a href="assets/launch.mp4">Download the launch video</a>.
-          </video>
-        </div>
-        <p class="section-link">
-          <a class="text-link" href="assets/launch.mp4" download="SeekPlay-launch.mp4">
-            Download the video (MP4, 1080p) →
-          </a>
-          &nbsp;·&nbsp;
-          <a class="text-link" href="assets/launch-story.mp4" download="SeekPlay-launch-story.mp4">
-            Instagram Story (9:16) →
-          </a>
-          &nbsp;·&nbsp;
-          <a class="text-link" href="assets/launch-poster.jpg" download="SeekPlay-launch-poster.jpg">
-            Poster image →
-          </a>
-        </p>
+      <section class="proof container" aria-label="At a glance">
+        <ul class="proof-list">
+          <li>End-to-end encrypted rooms</li>
+          <li>LAN and internet, no VPN</li>
+          <li>Windows 10 and 11</li>
+        </ul>
       </section>
 
-      <section class="container section" id="whats-new">
-        <div class="section-heading">
-          <p class="eyebrow">Release highlights</p>
-          <h2>What's new in 1.1.0</h2>
-          <p>
-            This release removes the biggest limitation: rooms are no longer restricted to the same
-            Wi-Fi network.
-          </p>
+      <section class="container section" id="new">
+        <div class="section-head">
+          <h2>What's new in 1.1</h2>
         </div>
-        <div class="card-grid three">
-          <article class="card">
+        <div class="row-list">
+          <article class="row-item">
             <h3>Internet rooms, no VPN</h3>
             <p>
               Room codes now work across networks. A small Cloudflare relay pairs peers, so a friend
               on another internet connection can join without port forwarding or extra software.
             </p>
           </article>
-          <article class="card">
-            <h3>Still private</h3>
+          <article class="row-item">
+            <h3>Encrypted relay</h3>
             <p>
               The relay only forwards the encrypted peer stream. It cannot read chats, files, room
               state or media. Approval, passwords and invite tokens stay inside SeekPlay.
             </p>
           </article>
-          <article class="card">
+          <article class="row-item">
             <h3>Update from the app</h3>
             <p>
               Settings → Updates checks signed releases, shows what's new, downloads in the
@@ -254,80 +248,46 @@
           </article>
         </div>
         <p class="section-link">
-          <a class="text-link" href="https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.1.0">
-            Read the full 1.1.0 release notes →
+          <a class="text-link" href="https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.1.1">
+            Read the full 1.1.1 release notes
           </a>
         </p>
       </section>
 
-      <section class="container section" id="features">
-        <div class="section-heading">
-          <p class="eyebrow">The essentials</p>
-          <h2>A watch party that stays out of the way</h2>
+      <section class="container section" id="launch-video">
+        <div class="section-head">
+          <h2>The 20-second version</h2>
         </div>
-        <div class="card-grid three">
-          <article class="card">
-            <h3>Encrypted rooms</h3>
-            <p>
-              Ed25519 identities, X25519 key exchange and ChaCha20-Poly1305 sessions. Invite links
-              carry a token; a room code alone never grants access.
-            </p>
-          </article>
-          <article class="card">
-            <h3>Synchronized playback</h3>
-            <p>
-              The host is authoritative for play, pause and seek. Guests correct small drift quietly
-              instead of jumping around the timeline.
-            </p>
-          </article>
-          <article class="card">
-            <h3>Subtitles that behave</h3>
-            <p>
-              SRT, VTT, ASS and SSA sidecars with size, color, delay and Bottom/Top placement.
-              Embedded tracks can be handled through mpv.
-            </p>
-          </article>
-          <article class="card">
-            <h3>Chat and transfers</h3>
-            <p>
-              Messages, replies, reactions and file attachments. GIF search uses your own GIPHY key;
-              transfers are SHA-256 verified.
-            </p>
-          </article>
-          <article class="card">
-            <h3>Your media, your library</h3>
-            <p>
-              Folder import, artwork, search, resume and watch progress. Media is served locally;
-              nothing is uploaded to a cloud library.
-            </p>
-          </article>
-          <article class="card">
-            <h3>Diagnostics you can read</h3>
-            <p>
-              Live RTT, jitter, loss and peer transport details, plus a copyable report when you
-              need to debug a connection.
-            </p>
-          </article>
+        <div class="video-frame">
+          <video
+            controls
+            preload="none"
+            poster="assets/launch-poster.jpg"
+            playsinline
+            loading="lazy"
+          >
+            <source src="assets/launch.mp4" type="video/mp4" />
+            Your browser does not support embedded video.
+          </video>
         </div>
       </section>
 
-      <section class="container section" id="how-it-works">
-        <div class="section-heading">
-          <p class="eyebrow">Three steps</p>
+      <section class="container section" id="how">
+        <div class="section-head">
           <h2>From download to movie night</h2>
         </div>
         <ol class="steps">
           <li>
-            <span class="step-number">1</span>
+            <span class="step-number">01</span>
             <div>
               <h3>Create a room</h3>
               <p>Pick a name, capacity and optional password. SeekPlay generates the invite.</p>
             </div>
           </li>
           <li>
-            <span class="step-number">2</span>
+            <span class="step-number">02</span>
             <div>
-              <h3>Share the link</h3>
+              <h3>Share a room link</h3>
               <p>
                 Send the invitation link or the room code. The link carries the relay your friend
                 should use.
@@ -335,7 +295,7 @@
             </div>
           </li>
           <li>
-            <span class="step-number">3</span>
+            <span class="step-number">03</span>
             <div>
               <h3>Watch together</h3>
               <p>Choose a video and press play. Everyone follows the same playback position.</p>
@@ -344,10 +304,59 @@
         </ol>
       </section>
 
+      <section class="container section" id="features">
+        <div class="section-head">
+          <h2>What SeekPlay handles</h2>
+        </div>
+        <dl class="feature-list">
+          <div class="feature-row">
+            <dt>Encrypted rooms</dt>
+            <dd>
+              Ed25519 identities, X25519 key exchange and ChaCha20-Poly1305 sessions. Invite links
+              carry a token; a room code alone never grants access.
+            </dd>
+          </div>
+          <div class="feature-row">
+            <dt>Synchronized playback</dt>
+            <dd>
+              The host is authoritative for play, pause and seek. Guests correct small drift quietly
+              instead of jumping around the timeline.
+            </dd>
+          </div>
+          <div class="feature-row">
+            <dt>Subtitles that behave</dt>
+            <dd>
+              SRT, VTT, ASS and SSA sidecars with size, color, delay and Bottom/Top placement.
+              Embedded tracks can be handled through mpv.
+            </dd>
+          </div>
+          <div class="feature-row">
+            <dt>Chat and transfers</dt>
+            <dd>
+              Messages, replies, reactions and file attachments. GIF search uses your own GIPHY key;
+              transfers are SHA-256 verified.
+            </dd>
+          </div>
+          <div class="feature-row">
+            <dt>Your media, your library</dt>
+            <dd>
+              Folder import, artwork, search, resume and watch progress. Media is served locally;
+              nothing is uploaded to a cloud library.
+            </dd>
+          </div>
+          <div class="feature-row">
+            <dt>Diagnostics you can read</dt>
+            <dd>
+              Live RTT, jitter, loss and peer transport details, plus a copyable report when you
+              need to debug a connection.
+            </dd>
+          </div>
+        </dl>
+      </section>
+
       <section class="container section" id="faq">
-        <div class="section-heading">
-          <p class="eyebrow">Questions</p>
-          <h2>SeekPlay FAQ</h2>
+        <div class="section-head">
+          <h2>Questions</h2>
         </div>
         <div class="faq-list">
           <details>
@@ -400,8 +409,7 @@
       <section class="container section" id="updates">
         <div class="update-panel">
           <div>
-            <p class="eyebrow">Already installed?</p>
-            <h2>Update without visiting this page</h2>
+            <h2>Update from inside the app</h2>
             <p>
               Open <strong>Settings → Updates → Check for updates</strong>. SeekPlay verifies the
               signed release, downloads it, and offers <strong>Restart and install</strong>. You can
@@ -412,24 +420,21 @@
             class="text-link"
             href="https://github.com/Rohampilpayeh/seekplay/blob/main/CHANGELOG.md"
           >
-            See the changelog →
+            See the changelog
           </a>
         </div>
       </section>
 
       <section class="container section" id="download">
-        <div class="section-heading">
-          <p class="eyebrow">Windows installer</p>
-          <h2>Download SeekPlay</h2>
-          <p>FFmpeg and FFprobe are bundled. No separate media tools are needed.</p>
-        </div>
         <div class="download-panel">
           <div class="download-details">
+            <h2>Free for Windows</h2>
             <p class="download-version" data-release-version>SeekPlay 1.1.1</p>
-            <p class="download-meta" data-release-meta>Windows 10/11 x64 · Latest stable release</p>
+            <p class="download-meta" data-release-meta>Windows 10/11 x64, latest stable release</p>
             <p class="download-note">
-              The installer is not Authenticode-signed yet, so Windows SmartScreen may show an
-              unknown-publisher warning. Verify the checksum below before running it.
+              FFmpeg and FFprobe are bundled. The installer is not Authenticode-signed yet, so
+              Windows SmartScreen may show an unknown-publisher warning. Verify the checksum below
+              before running it.
             </p>
           </div>
           <div class="download-actions">
@@ -438,18 +443,21 @@
               href="https://github.com/Rohampilpayeh/seekplay/releases/latest"
               data-release-download
             >
-              Download latest
+              Download for Windows
             </a>
             <a
               class="button button-secondary"
               href="https://github.com/Rohampilpayeh/seekplay/releases/latest"
               data-release-notes
             >
-              Release notes
+              Read release notes
             </a>
           </div>
           <div class="checksum-row">
-            <a class="text-link" href="https://github.com/Rohampilpayeh/seekplay/releases/latest/download/SHA256SUMS.txt">
+            <a
+              class="text-link"
+              href="https://github.com/Rohampilpayeh/seekplay/releases/latest/download/SHA256SUMS.txt"
+            >
               SHA256SUMS.txt
             </a>
             <code>Get-FileHash .\SeekPlay_*_x64-setup.exe -Algorithm SHA256</code>
@@ -468,7 +476,7 @@
           <a href="https://github.com/Rohampilpayeh/seekplay/blob/main/SECURITY.md">Security</a>
           <a href="https://github.com/Rohampilpayeh/seekplay/issues">Issues</a>
         </nav>
-        <p class="footer-small">Built with Rust, React and Tauri. <span data-year>2026</span></p>
+        <p class="footer-small">© <span data-year>2026</span> SeekPlay contributors</p>
       </div>
     </footer>
   </body>
