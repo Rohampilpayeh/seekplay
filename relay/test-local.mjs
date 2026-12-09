@@ -59,6 +59,10 @@ async function main() {
   const control = await open(wsUrl({ room: ROOM, role: "control", key: "local-test-key" }));
 
   const guest = await open(wsUrl({ room: ROOM, role: "guest", token: "" }));
+  // SeekPlay's guest writes its handshake as soon as the socket opens, before
+  // the host's data socket exists. This is the race the relay must survive.
+  guest.send(new Uint8Array([1, 2, 3, 4]));
+
   const notice = JSON.parse(await nextMessage(control));
   if (notice.type !== "guest" || !notice.slot) {
     throw new Error(`unexpected control notice: ${JSON.stringify(notice)}`);
@@ -68,9 +72,8 @@ async function main() {
     wsUrl({ room: ROOM, role: "host", slot: notice.slot, token: "" }),
   );
 
-  guest.send(new Uint8Array([1, 2, 3, 4]));
   const up = new Uint8Array(await nextMessage(host));
-  if (up.join(",") !== "1,2,3,4") throw new Error(`guest->host mismatch: ${up}`);
+  if (up.join(",") !== "1,2,3,4") throw new Error(`early guest->host mismatch: ${up}`);
 
   host.send(new Uint8Array([9, 8, 7]));
   const down = new Uint8Array(await nextMessage(guest));

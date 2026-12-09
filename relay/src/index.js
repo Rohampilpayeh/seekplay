@@ -42,6 +42,9 @@ export class RelayRoom {
   constructor(state, env) {
     this.state = state;
     this.env = env;
+    // Early frames are buffered per slot: a guest sends its SeekPlay handshake
+    // immediately, before the host's data socket has arrived.
+    this.pending = new Map();
   }
 
   async fetch(request) {
@@ -145,6 +148,13 @@ export class RelayRoom {
     server.serializeAttachment({ role: "host", slot });
     this.state.acceptWebSocket(server, ["host", `host:${slot}`]);
 
+    // Flush anything the guest sent while it waited for this host socket.
+    const queued = this.pending.get(slot) || [];
+    this.pending.delete(slot);
+    for (const message of queued) {
+      server.send(message);
+    }
+
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -155,7 +165,13 @@ export class RelayRoom {
     }
     const partner = this.partnerFor(meta);
     if (!partner) {
-      safeClose(ws, 4001, "partner offline");
+      // The peer is not attached yet. Hold the frames instead of dropping the
+      // connection, otherwise the guest's first handshake is lost.
+      const queue = this.pending.get(meta.slot) || [];
+      if (queue.length < 64) {
+        queue.push(message);
+        this.pending.set(meta.slot, queue);
+      }
       return;
     }
     try {
@@ -168,6 +184,7 @@ export class RelayRoom {
   async webSocketClose(ws, code, reason, wasClean) {
     const meta = ws.deserializeAttachment() || {};
     if (meta.role === "host" || meta.role === "guest") {
+      this.pending.delete(meta.slot);
       const partner = this.partnerFor(meta);
       if (partner) {
         safeClose(partner, 1001, "peer disconnected");
@@ -178,6 +195,7 @@ export class RelayRoom {
   async webSocketError(ws, error) {
     const meta = ws.deserializeAttachment() || {};
     if (meta.role === "host" || meta.role === "guest") {
+      this.pending.delete(meta.slot);
       const partner = this.partnerFor(meta);
       if (partner) {
         safeClose(partner, 1011, "peer disconnected");

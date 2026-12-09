@@ -72,6 +72,8 @@ both directions, and checks the `/status` endpoint.
 ## Security notes
 
 - The relay is a dumb byte pipe. It never receives plaintext.
+- Early frames are buffered per slot until the host's data socket attaches, because a guest sends
+  its handshake as soon as it connects. Nothing is written to disk.
 - Guests still need host approval (or a valid invite token/password) to enter a room; the relay
   only makes the connection possible.
 - The host control channel is protected by a random per-room key. The relay keeps the first key

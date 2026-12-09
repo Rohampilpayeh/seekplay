@@ -484,6 +484,44 @@ mod tests {
         let guest_url = ws_url(base, &[("room", &code), ("role", "guest"), ("token", "")]);
         let guest = connect_stream(&guest_url).await.expect("guest stream");
 
+        // The app writes its handshake as soon as the socket opens, before the
+        // host's data socket exists. Start that immediately to exercise the race.
+        let client = tokio::spawn(async move {
+            let mut stream = guest;
+            let identity = test_identity();
+            let (hello, secret) = crate::crypto::new_hello(
+                &identity, "client", "Guest", "Guest PC", "#5B91A3", None, 0,
+            )
+            .expect("client hello");
+            protocol::write_handshake(&mut stream, &hello)
+                .await
+                .expect("client handshake write");
+            let server_hello = protocol::read_handshake(&mut stream)
+                .await
+                .expect("server handshake read");
+            let (mut send_cipher, mut recv_cipher) = crate::crypto::complete_handshake(
+                &server_hello,
+                secret,
+                &hello.nonce,
+                &server_hello.nonce,
+            )
+            .expect("client handshake");
+            protocol::write_msg(
+                &mut stream,
+                &mut send_cipher,
+                &Msg::Ping { nonce: 42, at: 7 },
+            )
+            .await
+            .expect("ping");
+            match protocol::read_msg(&mut stream, &mut recv_cipher)
+                .await
+                .expect("pong")
+            {
+                Msg::Pong { nonce, .. } => assert_eq!(nonce, 42),
+                other => panic!("unexpected message: {other:?}"),
+            }
+        });
+
         let slot = tokio::time::timeout(Duration::from_secs(15), slot_rx)
             .await
             .expect("slot notification timed out")
@@ -522,39 +560,7 @@ mod tests {
             Ok::<(), String>(())
         });
 
-        let mut stream = guest;
-        let identity = test_identity();
-        let (hello, secret) =
-            crate::crypto::new_hello(&identity, "client", "Guest", "Guest PC", "#5B91A3", None, 0)
-                .expect("client hello");
-        protocol::write_handshake(&mut stream, &hello)
-            .await
-            .expect("client handshake write");
-        let server_hello = protocol::read_handshake(&mut stream)
-            .await
-            .expect("server handshake read");
-        let (mut send_cipher, mut recv_cipher) = crate::crypto::complete_handshake(
-            &server_hello,
-            secret,
-            &hello.nonce,
-            &server_hello.nonce,
-        )
-        .expect("client handshake");
-        protocol::write_msg(
-            &mut stream,
-            &mut send_cipher,
-            &Msg::Ping { nonce: 42, at: 7 },
-        )
-        .await
-        .expect("ping");
-        match protocol::read_msg(&mut stream, &mut recv_cipher)
-            .await
-            .expect("pong")
-        {
-            Msg::Pong { nonce, .. } => assert_eq!(nonce, 42),
-            other => panic!("unexpected message: {other:?}"),
-        }
-
+        client.await.expect("client task");
         server.await.expect("server task").expect("server result");
         control_task.abort();
     }
