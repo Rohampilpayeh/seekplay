@@ -3,6 +3,14 @@
 All notable changes to SeekPlay are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
 
+## [1.2.1] - 2026-12-10
+
+### Fixed
+
+- The version shown in Settings now comes from the build's package version instead of a hardcoded
+  string. A 1.2.0 install displayed "1.1.1" and, because the updater read the real package
+  version, reported "Up to date" instead of offering the next release.
+
 ## [1.2.0] - 2026-12-10
 
 ### Added

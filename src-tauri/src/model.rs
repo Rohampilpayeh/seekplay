@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 
-pub const APP_VERSION: &str = "1.1.1";
+/// Always matches Cargo.toml and tauri.conf.json, so Settings and the updater
+/// can never disagree about which build is installed.
+pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]

@@ -53,7 +53,9 @@ jobs:
             **What's new in 1.2.0:** guests without the file can watch the host's film live or
             download it over the encrypted room connection, on LAN or through the internet relay.
             Rooms also stay connected when an older socket is replaced, which fixes guests joining
-            and then disconnecting on both devices. See `CHANGELOG.md` for the full list.
+            and then disconnecting on both devices. Version 1.2.1 also fixes the version shown in
+            Settings, which was hardcoded to 1.1.1 and made the updater report "Up to date". See
+            `CHANGELOG.md` for the full list.
 
             The signed updater manifest (`latest.json`) and signature are published alongside the
             installer. SeekPlay 1.1.0 and later can check Settings → Updates and install new signed
