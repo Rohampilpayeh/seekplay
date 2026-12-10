@@ -520,6 +520,7 @@ where
                 .unwrap_or(fallback_port)
         },
         transport,
+        client.version,
         stream,
         server_cipher,
         client_cipher,
@@ -541,6 +542,7 @@ async fn register_connection<S>(
     address: String,
     port: u16,
     transport: TransportKind,
+    protocol: u32,
     stream: S,
     send_cipher: Cipher,
     recv_cipher: Cipher,
@@ -584,13 +586,20 @@ where
         entry.quality = Quality::Good;
     }
 
+    let connection_id = format!("cxn_{}", uuid::Uuid::new_v4().simple());
+    inner.log(
+        "debug",
+        format!("Registered {connection_id} for {peer_id} ({transport:?})"),
+    );
     inner.connections.write().insert(
         peer_id.clone(),
         Connection {
+            id: connection_id.clone(),
             tx,
             transport,
             address,
             port,
+            protocol,
         },
     );
 
@@ -600,6 +609,7 @@ where
 
     let writer_inner = inner.clone();
     let writer_peer = peer_id.clone();
+    let writer_connection = connection_id.clone();
     tauri::async_runtime::spawn(async move {
         let mut writer = writer;
         let mut cipher = send_cipher;
@@ -613,13 +623,17 @@ where
             }
         }
         let _ = writer.shutdown().await;
-        writer_inner.log("debug", format!("Writer for {writer_peer} stopped"));
+        writer_inner.log(
+            "debug",
+            format!("Writer for {writer_peer} ({writer_connection}) stopped"),
+        );
     });
 
     let reader_inner = inner.clone();
     tauri::async_runtime::spawn(async move {
         let mut reader = reader;
         let mut cipher = recv_cipher;
+        let connection_id = connection_id;
         loop {
             match protocol::read_msg(&mut reader, &mut cipher).await {
                 Ok(message) => {
@@ -633,12 +647,24 @@ where
                     }
                 }
                 Err(error) => {
-                    reader_inner.log("debug", format!("Connection to {peer_id} ended: {error}"));
+                    if error.starts_with("invalid message") {
+                        // A newer peer sent a message this build does not know.
+                        // Skip the frame instead of dropping a working connection.
+                        reader_inner.log(
+                            "debug",
+                            format!("Skipped an unsupported message from {peer_id}"),
+                        );
+                        continue;
+                    }
+                    reader_inner.log(
+                        "debug",
+                        format!("Connection to {peer_id} ({connection_id}) ended: {error}"),
+                    );
                     break;
                 }
             }
         }
-        handle_disconnect(reader_inner, peer_id);
+        disconnect_connection(reader_inner, &peer_id, &connection_id);
     });
 
     inner.emit_state();
@@ -752,6 +778,7 @@ where
         label,
         fallback_port,
         transport,
+        server.version,
         stream,
         client_cipher,
         server_cipher,
@@ -768,14 +795,38 @@ where
 }
 
 pub fn handle_disconnect(inner: Arc<Inner>, peer_id: String) {
-    let removed = inner.connections.write().remove(&peer_id).is_some();
+    let connection_id = inner
+        .connections
+        .read()
+        .get(&peer_id)
+        .map(|connection| connection.id.clone());
+    if let Some(connection_id) = connection_id {
+        disconnect_connection(inner, &peer_id, &connection_id);
+    }
+}
+
+/// Tear down one socket only if it is still the peer's active connection.
+/// A newer connection to the same peer always wins over an old socket closing.
+fn disconnect_connection(inner: Arc<Inner>, peer_id: &str, connection_id: &str) {
+    let removed = {
+        let mut connections = inner.connections.write();
+        if connections.get(peer_id).map(|entry| entry.id.as_str()) != Some(connection_id) {
+            false
+        } else {
+            connections.remove(peer_id).is_some()
+        }
+    };
     if !removed {
+        inner.log(
+            "debug",
+            format!("Ignored teardown of an older connection to {peer_id} ({connection_id})"),
+        );
         return;
     }
-    inner.outgoing_requests.write().remove(&peer_id);
+    inner.outgoing_requests.write().remove(peer_id);
     {
         let mut peers = inner.peers.write();
-        if let Some(peer) = peers.get_mut(&peer_id) {
+        if let Some(peer) = peers.get_mut(peer_id) {
             peer.request_pending = false;
             reset_peer_presence(peer);
         }
@@ -784,13 +835,13 @@ pub fn handle_disconnect(inner: Arc<Inner>, peer_id: String) {
         let mut runtime = inner.network.write();
         runtime.reconnects = runtime.reconnects.saturating_add(1);
     }
-    inner.log("info", format!("Disconnected from {peer_id}"));
+    inner.log("info", format!("Disconnected from {peer_id} ({connection_id})"));
     inner.emit_state();
 
     let should_retry = {
         let peers = inner.peers.read();
         peers
-            .get(&peer_id)
+            .get(peer_id)
             .map(|peer| {
                 peer.transport != TransportKind::Relay
                     && (peer.friend || peer.source == PeerSource::Manual)
@@ -799,7 +850,7 @@ pub fn handle_disconnect(inner: Arc<Inner>, peer_id: String) {
     };
     if should_retry && !inner.shutting_down.load(Ordering::Relaxed) {
         let retry_inner = inner.clone();
-        let retry_peer = peer_id.clone();
+        let retry_peer = peer_id.to_string();
         tauri::async_runtime::spawn(async move {
             for attempt in 0..4u64 {
                 tokio::time::sleep(Duration::from_secs(1 << attempt)).await;
@@ -1271,6 +1322,9 @@ async fn handle_message(inner: Arc<Inner>, peer_id: String, message: Msg) -> Res
         | Msg::TransferVerified { .. }
         | Msg::TransferCancel { .. } => {
             crate::transfer::handle(inner, peer_id, message).await?;
+        }
+        Msg::MediaRead { .. } | Msg::MediaChunk { .. } | Msg::MediaError { .. } => {
+            crate::remote_media::handle(inner, peer_id, message).await?;
         }
     }
     Ok(())

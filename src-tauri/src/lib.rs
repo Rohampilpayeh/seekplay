@@ -13,6 +13,9 @@ mod net;
 mod players;
 mod protocol;
 mod relay;
+mod remote_media;
+#[cfg(debug_assertions)]
+pub mod repro;
 mod room;
 mod state;
 mod subtitles;
@@ -125,6 +128,7 @@ pub fn run() {
             app.manage(AppState {
                 inner: inner.clone(),
             });
+            remote_media::init(inner.clone());
 
             match tauri::async_runtime::block_on(library_server::start(inner.clone())) {
                 Ok(server) => {
@@ -257,6 +261,7 @@ pub fn run() {
             commands::update_media_progress,
             commands::forget_media,
             commands::local_url,
+            commands::room_stream_url,
             commands::respond_transfer,
             commands::pause_transfer,
             commands::resume_transfer,

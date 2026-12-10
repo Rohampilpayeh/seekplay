@@ -49,6 +49,14 @@ pub async fn start_media_server() -> Result<MediaServer, String> {
             "/f/:token/:file",
             get(serve_file).head(serve_file).options(preflight),
         )
+        .route(
+            "/r/:token/:room",
+            get(serve_room).head(serve_room).options(preflight),
+        )
+        .route(
+            "/r/:token/:room/download",
+            get(download_room).head(download_room).options(preflight),
+        )
         .with_state(state);
 
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
@@ -95,6 +103,32 @@ async fn serve_file(
         return (StatusCode::BAD_REQUEST, "Bad path").into_response();
     };
     serve_path(Path::new(&path), method, headers, None).await
+}
+
+/// Serve the room's film to a guest who has no local copy. Bytes are pulled from
+/// the host over the encrypted peer channel, not from this device's disk.
+async fn serve_room(
+    State(state): State<MediaServerState>,
+    AxumPath((token, room)): AxumPath<(String, String)>,
+    method: Method,
+    headers: HeaderMap,
+) -> Response {
+    if token != state.token {
+        return (StatusCode::FORBIDDEN, "Forbidden").into_response();
+    }
+    crate::remote_media::serve(&room, method, headers, false).await
+}
+
+async fn download_room(
+    State(state): State<MediaServerState>,
+    AxumPath((token, room)): AxumPath<(String, String)>,
+    method: Method,
+    headers: HeaderMap,
+) -> Response {
+    if token != state.token {
+        return (StatusCode::FORBIDDEN, "Forbidden").into_response();
+    }
+    crate::remote_media::serve(&room, method, headers, true).await
 }
 
 /// Range-aware file response shared by the local player, library API and room streaming.
@@ -180,7 +214,7 @@ pub async fn serve_path(
     })
 }
 
-fn parse_range(value: &str, total: u64) -> Option<(u64, u64)> {
+pub(crate) fn parse_range(value: &str, total: u64) -> Option<(u64, u64)> {
     let value = value.trim().strip_prefix("bytes=")?;
     let (start, end) = value.split_once('-')?;
     if total == 0 {

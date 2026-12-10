@@ -177,7 +177,27 @@ export function RoomPage() {
 
   const mediaPath = matchedMedia?.path ?? room?.media?.localPath ?? null;
   const localSrc = useLocalUrl(mediaPath);
-  const src = localSrc ?? room?.media?.streamUrl ?? null;
+  const [remoteSrc, setRemoteSrc] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setRemoteSrc(null);
+    if (!room?.id || !room.media || isHost || localSrc) return;
+    void api
+      .roomStreamUrl(room.id)
+      .then((url) => {
+        if (!cancelled) setRemoteSrc(url);
+      })
+      .catch(() => {
+        // Older hosts cannot serve media over the encrypted channel; the LAN URL is the fallback.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [room?.id, room?.media?.fileName, isHost, localSrc]);
+
+  const src = localSrc ?? remoteSrc ?? room?.media?.streamUrl ?? null;
+  const downloadSrc = remoteSrc ?? room?.media?.streamUrl ?? null;
   const filmDownloadPercent = filmDownload?.totalBytes
     ? Math.min(100, Math.floor((filmDownload.receivedBytes / filmDownload.totalBytes) * 100))
     : null;
@@ -347,7 +367,7 @@ export function RoomPage() {
 
   const downloadFilm = async () => {
     const media = room?.media;
-    if (!media?.streamUrl || filmJob) return;
+    if (!downloadSrc || !media || filmJob) return;
     if (!isDesktop) {
       toast.info("Film downloads are available in the desktop app");
       return;
@@ -355,7 +375,7 @@ export function RoomPage() {
     setFilmDownload(null);
     setFilmJob({ id: null, fileName: media.fileName });
     try {
-      const id = await api.downloadStream(`${media.streamUrl}/download`, media.fileName);
+      const id = await api.downloadStream(`${downloadSrc}/download`, media.fileName);
       setFilmJob({ id, fileName: media.fileName });
       toast.info("Downloading the host's film", {
         description: "You can keep watching live. Playback switches to the file when it is ready.",
@@ -787,7 +807,7 @@ export function RoomPage() {
                   Stop external
                 </Button>
               ) : null}
-              {room.media?.streamUrl && !isHost && !localSrc ? (
+              {downloadSrc && !isHost && !localSrc ? (
                 <Badge variant="accent">
                   <Radio className="size-2.5" />
                   Live from host
@@ -799,7 +819,7 @@ export function RoomPage() {
                   Local copy · synced
                 </Badge>
               ) : null}
-              {room.media?.streamUrl && !matchedMedia ? (
+              {downloadSrc && !matchedMedia ? (
                 filmJob ? (
                   <Button
                     variant="ghost"

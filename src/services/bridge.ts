@@ -156,6 +156,7 @@ const desktopApi = {
     call<AppSnapshot>("update_media_progress", { mediaId, progressSec, finished }),
   forgetMedia: (mediaId: string) => call<AppSnapshot>("forget_media", { mediaId }),
   localUrl: (path: string) => call<string>("local_url", { path }),
+  roomStreamUrl: (roomId: string) => call<string>("room_stream_url", { roomId }),
   importAvatar: (path: string) => call<string>("import_avatar", { path }),
 
   respondTransfer: (transferId: string, accept: boolean, destination?: string) =>

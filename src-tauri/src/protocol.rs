@@ -171,6 +171,24 @@ pub enum Msg {
     TransferCancel {
         transfer_id: String,
     },
+    /// Random-access read of the room's current film on the host, for guests who
+    /// do not have a local copy. The bytes stay inside the encrypted channel.
+    MediaRead {
+        request_id: String,
+        room_id: String,
+        offset: u64,
+        length: u32,
+    },
+    MediaChunk {
+        request_id: String,
+        offset: u64,
+        data: String,
+        eof: bool,
+    },
+    MediaError {
+        request_id: String,
+        reason: String,
+    },
 }
 
 pub async fn read_plain<R: AsyncRead + Unpin>(reader: &mut R, max: usize) -> io::Result<Vec<u8>> {

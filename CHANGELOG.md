@@ -3,6 +3,27 @@
 All notable changes to SeekPlay are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
 
+## [1.2.0] - 2026-12-10
+
+### Added
+
+- **Watch or download the host's film without your own copy.** Guests can play the selected film
+  live or use **Download film** on the watch screen, and the bytes travel over the same encrypted
+  peer channel as the room. It works on LAN and through the internet relay, with no extra open
+  port and no port forwarding.
+- Handshake version 2 feature negotiation, so guests only request remote media from hosts that
+  support it. Older hosts keep working with local files and LAN streaming.
+- A debug-only `SEEKPLAY_RELAY_REPRO=1 cargo run` reproduction for host/guest sessions and remote
+  media reads.
+
+### Fixed
+
+- **Rooms no longer drop a fresh connection when an older one closes.** Each socket now has an ID
+  and teardown of a replaced connection is ignored. Joining a second room, reconnecting or being
+  admitted after approval could previously remove the new connection on both devices.
+- Unknown protocol messages are skipped instead of closing the connection, so newer peers can talk
+  to older builds without killing the session.
+
 ## [1.1.1] - 2026-12-08
 
 ### Fixed

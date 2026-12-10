@@ -6,15 +6,15 @@
 
 ## Current release
 
-- Version: 1.1.1
-- Release date: 2026-12-08
+- Version: 1.2.0
+- Release date: 2026-12-10
 - Platform: Windows 10 and Windows 11, x64
 - Price: free, MIT license
-- Installer asset name: `SeekPlay_1.1.1_x64-setup.exe`
+- Installer asset name: `SeekPlay_1.2.0_x64-setup.exe`
 - Always-current installer page: https://github.com/Rohampilpayeh/seekplay/releases/latest
 - Checksums: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/SHA256SUMS.txt
 - Signed updater manifest: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/latest.json
-- 1.1.1 release notes: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.1.1
+- 1.2.0 release notes: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.2.0
 - Launch video on GitHub: https://github.com/Rohampilpayeh/seekplay/releases/download/v1.1.1/SeekPlay-launch.mp4
 - 1.1.0 release notes: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.1.0
 
@@ -25,9 +25,19 @@
 - Plays local media in an HTML5 player with resume, custom controls and subtitle styling.
 - Reads SRT, VTT, ASS and SSA subtitle sidecars. Subtitle placement is Bottom or Top.
 - Provides chat, replies, reactions, file attachments and SHA-256-verified transfers.
+- Lets a guest without the file watch the host's film live or download it over the encrypted room
+  connection, then switch to the local copy.
 - Imports media folders into a local library with artwork, search and watch progress.
 - Updates itself from Settings → Updates using signed GitHub Releases manifests.
 - Offers optional mpv and VLC adapters.
+
+## New in 1.2.0
+
+- Guests without the file can watch the host's film live or use Download film on the watch screen.
+  Byte ranges are served over the encrypted peer channel, on LAN or through the relay.
+- Rooms stay connected when an older socket is replaced; teardown of an old connection no longer
+  removes the new one on both devices.
+- Handshake version 2 negotiates remote-media support so older hosts are not asked for it.
 
 ## New in 1.1.0
 

@@ -15,10 +15,15 @@ use crate::net::PeerStats;
 use crate::protocol::Msg;
 
 pub struct Connection {
+    /// Unique per established socket. Reconnecting to the same peer replaces the
+    /// map entry; teardown of the old socket must not remove the new one.
+    pub id: String,
     pub tx: tokio::sync::mpsc::UnboundedSender<Msg>,
     pub transport: TransportKind,
     pub address: String,
     pub port: u16,
+    /// Handshake version advertised by the peer, used for feature negotiation.
+    pub protocol: u32,
 }
 
 pub enum TransferIo {

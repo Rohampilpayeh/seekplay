@@ -1,6 +1,6 @@
 [package]
 name = "seekplay"
-version = "1.1.1"
+version = "1.2.0"
 description = "Watch together. Stay connected."
 authors = ["SeekPlay contributors"]
 license = "MIT"
@@ -52,6 +52,7 @@ parking_lot = "0.12"
 urlencoding = "2"
 mime_guess = "2"
 axum = "0.7"
+bytes = "1"
 http = "1"
 open = "5"
 

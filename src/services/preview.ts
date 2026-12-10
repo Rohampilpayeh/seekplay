@@ -956,6 +956,9 @@ export function createPreviewApi() {
     downloadStream: async () => {
       throw new Error("Downloads need the desktop app");
     },
+    roomStreamUrl: async () => {
+      throw new Error("Remote room streaming needs the desktop app");
+    },
     cancelDownload: async () => undefined,
     openUrl: async () => undefined,
     revealPath: async () => undefined,

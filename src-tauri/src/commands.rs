@@ -1029,6 +1029,11 @@ pub fn forget_media(state: State<'_, AppState>, media_id: String) -> Result<AppS
 }
 
 #[tauri::command]
+pub fn room_stream_url(state: State<'_, AppState>, room_id: String) -> Result<String, String> {
+    crate::remote_media::room_stream_url(&inner(&state), &room_id)
+}
+
+#[tauri::command]
 pub fn local_url(state: State<'_, AppState>, path: String) -> Result<String, String> {
     let inner = inner(&state);
     let port = inner

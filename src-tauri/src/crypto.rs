@@ -14,7 +14,8 @@ use x25519_dalek::{EphemeralSecret, PublicKey as XPublicKey};
 
 use crate::model::Identity;
 
-pub const HANDSHAKE_VERSION: u32 = 1;
+/// Version 2 peers understand MediaRead/MediaChunk for remote room playback.
+pub const HANDSHAKE_VERSION: u32 = 2;
 const TRANSCRIPT_LABEL: &[u8] = b"seekplay-handshake-v1";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
