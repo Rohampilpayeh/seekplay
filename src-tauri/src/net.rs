@@ -835,7 +835,10 @@ fn disconnect_connection(inner: Arc<Inner>, peer_id: &str, connection_id: &str) 
         let mut runtime = inner.network.write();
         runtime.reconnects = runtime.reconnects.saturating_add(1);
     }
-    inner.log("info", format!("Disconnected from {peer_id} ({connection_id})"));
+    inner.log(
+        "info",
+        format!("Disconnected from {peer_id} ({connection_id})"),
+    );
     inner.emit_state();
 
     let should_retry = {

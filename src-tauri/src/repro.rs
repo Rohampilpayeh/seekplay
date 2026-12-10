@@ -35,9 +35,14 @@ fn test_identity() -> StoredIdentity {
 }
 
 fn test_inner(app: &tauri::AppHandle, username: &str) -> Arc<Inner> {
-    let mut settings = AppSettings::default();
-    settings.username = username.to_string();
-    settings.network.discovery_enabled = false;
+    let settings = AppSettings {
+        username: username.to_string(),
+        network: NetworkPrefs {
+            discovery_enabled: false,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
     let data_dir = std::env::temp_dir().join(format!(
         "seekplay-repro-{}-{}",
         username,
@@ -307,9 +312,10 @@ async fn scenario(app: tauri::AppHandle) {
     let url = remote_media::room_stream_url(&guest, &second.room.id).expect("guest stream URL");
     println!("guest remote stream URL: {url}");
 
-    let (chunk, eof) = remote_media::read(&guest, &second.room.host_id, &second.room.id, 4096, 1024)
-        .await
-        .expect("range read");
+    let (chunk, eof) =
+        remote_media::read(&guest, &second.room.host_id, &second.room.id, 4096, 1024)
+            .await
+            .expect("range read");
     assert_eq!(chunk, source[4096..5120], "range bytes must match");
     assert!(!eof, "middle of the file is not eof");
 
@@ -335,7 +341,10 @@ async fn scenario(app: tauri::AppHandle) {
     )
     .await
     .expect("read past the end");
-    assert!(past.is_empty() && past_eof, "past-the-end reads end cleanly");
+    assert!(
+        past.is_empty() && past_eof,
+        "past-the-end reads end cleanly"
+    );
 
     // The real player path: an HTTP range request against the guest's own
     // loopback server, answered by the host over the encrypted channel.

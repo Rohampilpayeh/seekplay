@@ -349,7 +349,10 @@ async fn serve_inner(
                 let next = offset + bytes.len() as u64;
                 Ok(Some((Bytes::from(bytes), (inner, host_id, room_id, next))))
             }
-            Err(error) => Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, error)),
+            Err(error) => Err(std::io::Error::new(
+                std::io::ErrorKind::UnexpectedEof,
+                error,
+            )),
         }
     });
 
