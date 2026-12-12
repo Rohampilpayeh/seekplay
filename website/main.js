@@ -49,8 +49,15 @@ async function loadLatestRelease() {
     if (!response.ok) return;
 
     const release = await response.json();
-    const installer = (release.assets || []).find((asset) =>
+    const assets = release.assets || [];
+    const installer = assets.find((asset) =>
       /x64-setup\.exe$/i.test(asset.name || ""),
+    );
+    const appimage = assets.find((asset) =>
+      /\.AppImage$/i.test(asset.name || ""),
+    );
+    const deb = assets.find((asset) =>
+      /\.deb$/i.test(asset.name || ""),
     );
 
     if (version && release.tag_name) {
@@ -59,13 +66,14 @@ async function loadLatestRelease() {
     if (notes && release.html_url) notes.href = release.html_url;
 
     if (download) {
-      download.href = installer?.browser_download_url || release.html_url;
-      download.title = installer?.name || "Latest Windows installer";
+      // Default to Windows installer, or AppImage if Windows is not available
+      download.href = installer?.browser_download_url || appimage?.browser_download_url || release.html_url;
+      download.title = installer?.name || appimage?.name || "Latest release";
     }
 
     if (meta) {
-      const parts = ["Windows 10/11 x64"];
-      const size = installer ? formatBytes(installer.size) : null;
+      const parts = ["Windows, Linux, macOS"];
+      const size = installer ? formatBytes(installer.size) : (appimage ? formatBytes(appimage.size) : null);
       const date = release.published_at ? formatDate(release.published_at) : null;
       if (size) parts.push(size);
       if (date) parts.push(`Released ${date}`);

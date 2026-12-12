@@ -10,7 +10,8 @@ permissions:
   contents: write
 
 jobs:
-  publish:
+  publish-windows:
+    name: Publish Windows
     runs-on: windows-latest
     steps:
       - name: Check out the repository
@@ -70,8 +71,6 @@ jobs:
             unknown publisher. Verify the download came from this repository before running it.
           releaseDraft: false
           prerelease: false
-          # Updater artifacts are enabled only for releases. Everyday contributor builds stay
-          # unsigned and do not need the private signing key.
           args: >-
             --target x86_64-pc-windows-msvc
             --config '{"bundle":{"createUpdaterArtifacts":true}}'
@@ -87,3 +86,104 @@ jobs:
           $hash = (Get-FileHash -Algorithm SHA256 $installer.FullName).Hash.ToLowerInvariant()
           "$hash  $($installer.Name)" | Set-Content -Encoding ascii SHA256SUMS.txt
           gh release upload "${{ github.ref_name }}" SHA256SUMS.txt --clobber
+
+  publish-linux:
+    name: Publish Linux
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Install Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libssl-dev \
+            libgtk-3-dev \
+            webkit2gtk-4.1 \
+            libwebkit2gtk-4.1-0 \
+            libayatana-appindicator3-1 \
+            librsvg2-common \
+            ffmpeg
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-gnu
+
+      - name: Cache Rust build artefacts
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build, sign and publish the Linux packages
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: "SeekPlay ${{ github.ref_name }}"
+          releaseBody: |
+            SeekPlay ${{ github.ref_name }} for Linux.
+
+            Download the AppImage or `.deb` package below for Linux x64. FFmpeg and FFprobe are
+            included; no separate media-tool installation is required.
+
+            **What's new in 1.2.2:** friends can be added from any network by peer ID, with no room
+            code, port forwarding or shared LAN. Accepted friends are dialled through the encrypted
+            relay and appear online for invitations, and a saved address that stops answering falls
+            back to the relay. Version 1.2.1 fixed the version label in Settings, and 1.2.0 added
+            watch-live / Download film plus the room-drop fix. See `CHANGELOG.md` for the full list.
+
+            The signed updater manifest (`latest.json`) and signature are published alongside the
+            packages. SeekPlay 1.1.0 and later can check Settings → Updates and install new signed
+            releases from GitHub or a custom update site.
+
+            Verify the download with `SHA256SUMS.txt`:
+
+            ```bash
+            sha256sum SeekPlay_*.AppImage
+            ```
+          releaseDraft: false
+          prerelease: false
+          args: >-
+            --target x86_64-unknown-linux-gnu
+            --config '{"bundle":{"targets":["appimage","deb"],"createUpdaterArtifacts":true}}'
+
+      - name: Publish SHA-256 checksums
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Find and hash AppImage
+          appimage=$(find src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/appimage/ -name "*.AppImage" | head -1)
+          if [ -z "$appimage" ]; then
+            echo "AppImage not found"
+            exit 1
+          fi
+          appimage_hash=$(sha256sum "$appimage" | awk '{print $1}')
+          appimage_name=$(basename "$appimage")
+          echo "$appimage_hash  $appimage_name" > SHA256SUMS-AppImage.txt
+          gh release upload "${{ github.ref_name }}" SHA256SUMS-AppImage.txt --clobber
+
+          # Find and hash .deb
+          deb=$(find src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/deb/ -name "*.deb" | head -1)
+          if [ -n "$deb" ]; then
+            deb_hash=$(sha256sum "$deb" | awk '{print $1}')
+            deb_name=$(basename "$deb")
+            echo "$deb_hash  $deb_name" > SHA256SUMS-Deb.txt
+            gh release upload "${{ github.ref_name }}" SHA256SUMS-Deb.txt --clobber
+          fi

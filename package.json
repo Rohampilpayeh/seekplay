@@ -2,7 +2,7 @@
   "name": "seekplay",
   "private": true,
   "version": "1.2.2",
-  "description": "Local-first peer-to-peer watch-together desktop app for Windows.",
+  "description": "Local-first peer-to-peer watch-together desktop app for Windows, Linux, and macOS.",
   "license": "MIT",
   "author": "SeekPlay contributors",
   "homepage": "https://github.com/Rohampilpayeh/seekplay#readme",

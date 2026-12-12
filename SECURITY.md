@@ -33,4 +33,7 @@ SeekPlay is a local-first desktop application:
 - There is no telemetry, analytics, or AI processing.
 
 SeekPlay is not an anonymity tool. Do not expose its listener port directly to the public internet.
-Protect `%APPDATA%\app.seekplay.desktop\identity.json`, which contains the local private identity.
+Protect your local private identity file:
+- **Windows**: `%APPDATA%\app.seekplay.desktop\identity.json`
+- **Linux**: `~/.local/share/app.seekplay.desktop/identity.json`
+- **macOS**: `~/Library/Application Support/app.seekplay.desktop/identity.json`

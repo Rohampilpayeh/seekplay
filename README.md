@@ -5,7 +5,7 @@
 
   **Watch together. Stay connected.**
 
-  Local-first, peer-to-peer watch-together for Windows. Add friends on your network or across the
+  Local-first, peer-to-peer watch-together for Windows, Linux, and macOS. Add friends on your network or across the
   internet by ID, create private rooms, and keep playback of files you already own in sync — no
   cloud account, central video server, or cloud storage.
 
@@ -13,7 +13,7 @@
   [![Release](https://img.shields.io/github/v/release/Rohampilpayeh/seekplay?label=release)](https://github.com/Rohampilpayeh/seekplay/releases/latest)
   [![Downloads](https://img.shields.io/github/downloads/Rohampilpayeh/seekplay/total?label=downloads)](https://github.com/Rohampilpayeh/seekplay/releases)
   [![License: MIT](https://img.shields.io/badge/license-MIT-5B91A3)](LICENSE)
-  [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-5B91A3)](#requirements)
+  [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-5B91A3)](#requirements)
 </div>
 
 ![SeekPlay home screen](docs/screenshots/home.png)
@@ -37,15 +37,25 @@
 
 Project website: [**seekplay.nxxgfwcycvvioyn07.workers.dev**](https://seekplay.nxxgfwcycvvioyn07.workers.dev/).
 
-Download the latest Windows installer from
-[**GitHub Releases**](https://github.com/Rohampilpayeh/seekplay/releases/latest), run it, and launch
-SeekPlay from the Start Menu. The installer is not Authenticode-signed yet, so Windows SmartScreen
-may show an unknown-publisher warning.
+Download the latest release for your platform from
+[**GitHub Releases**](https://github.com/Rohampilpayeh/seekplay/releases/latest):
 
-Each release also publishes `SHA256SUMS.txt`. To verify a download in PowerShell:
+- **Windows**: Download the `.exe` installer and run it. The installer is not Authenticode-signed yet, so Windows SmartScreen may show an unknown-publisher warning.
+- **Linux**: Download the `.AppImage` (portable, no installation needed) or `.deb` package (for Debian/Ubuntu). Make the AppImage executable with `chmod +x` before running.
+- **macOS**: Build from source using the instructions below.
 
+Each release also publishes SHA-256 checksums. To verify a download:
+
+**Windows (PowerShell):**
 ```powershell
 Get-FileHash .\SeekPlay_1.2.2_x64-setup.exe -Algorithm SHA256
+```
+
+**Linux:**
+```bash
+sha256sum SeekPlay_1.2.2_amd64.AppImage
+# or
+sha256sum SeekPlay_1.2.2_amd64.deb
 ```
 
 Compare the result with the matching line in the release's `SHA256SUMS.txt` before running the
@@ -110,33 +120,40 @@ This section is deliberately explicit so the project is not mistaken for somethi
 | --- | --- |
 | 21st.dev Magic MCP components | **Not used.** The configured MCP server named `21st` was not available in this environment. All UI was built by hand with Radix primitives and the project design system. |
 | libp2p / QUIC / Noise / DCUtR | **Not used.** A custom encrypted TCP transport is implemented instead. A small optional WebSocket relay (Cloudflare Worker) handles internet rooms; there is no QUIC fallback, hole punching or DCUtR. |
-| Physical two-PC LAN testing | **Not performed here.** The automated checks and local build pass, but the 20 physical scenarios in `docs/TESTING.md` still need to be run on real Windows machines. |
+| Physical two-PC LAN testing | **Not performed here.** The automated checks and local build pass, but the 20 physical scenarios in `docs/TESTING.md` still need to be run on real Windows and Linux machines. |
 | mpv and VLC playback | **Optional and untested.** The HTML5 player is the default. The adapters require a local mpv/VLC installation and a working IPC pipe or HTTP interface. |
-| Tauri runtime on this machine | **Verified.** `cargo build`, `cargo clippy`, the frontend production build, the NSIS bundle and a per-user install complete on Windows 11 with WebView2 installed. A clean-machine install still needs to be tried. |
+| Tauri runtime on this machine | **Verified.** `cargo build`, `cargo clippy`, the frontend production build, the NSIS bundle and a per-user install complete on Windows 11 with WebView2 installed. Linux AppImage and .deb packages build successfully on Ubuntu 24.04 with GTK3 and WebKit2GTK. A clean-machine install still needs to be tried. |
 | Updater endpoint | **Configured.** Stable updates read this repository's latest release and beta updates read the `beta` tag. Signed updater artifacts are enabled in the release workflow; a custom update site can be set in Settings → Updates. |
 | Code signing certificate | **Not included.** The NSIS installer is not Authenticode-signed. Windows SmartScreen may warn about an unknown publisher. |
 | Streaming and downloads | **Implemented; two-PC verification still needed.** Guests can watch the host's token-protected live stream or download it inside the room. A completed download is size-checked, indexed and selected for synchronized local playback automatically. |
 
 ## Requirements
 
-- Windows 10/11 (x64). Linux is a future target and is not packaged yet.
-- Node.js 20+ and npm 10+.
-- Rust stable with the MSVC toolchain.
-- Visual Studio Build Tools with the **Desktop development with C++** workload and the Windows SDK.
-- WebView2 Runtime (the installer can download the bootstrapper).
+**For users:**
+- **Windows**: Windows 10/11 (x64)
+- **Linux**: Any modern distribution with GTK3 and WebKit2GTK (AppImage includes dependencies, .deb package requires system libraries)
+- **macOS**: Build from source
+
+**For developers:**
+- Node.js 20+ and npm 10+
+- Rust stable toolchain
+- **Windows**: MSVC toolchain, Visual Studio Build Tools with the **Desktop development with C++** workload, and the Windows SDK
+- **Linux**: System packages: `libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`, `libssl-dev`
+- **macOS**: Xcode Command Line Tools
+- WebView2 Runtime on Windows (the installer can download the bootstrapper)
 - Optional: mpv or VLC for the external-player adapters. FFmpeg and FFprobe are prepared locally by
   `npm run prepare:media-tools` and bundled with the installer; they are not committed to git.
 
 ## Development
 
-```powershell
+```bash
 npm install
 npm run tauri dev
 ```
 
 Frontend-only preview (no native services, clearly labelled in the UI):
 
-```powershell
+```bash
 npm run dev
 ```
 
@@ -145,7 +162,7 @@ builds never invent rooms, peers, transfers or statistics.
 
 ## Checks
 
-```powershell
+```bash
 npm run lint
 npx tsc -b
 npm run build
@@ -157,18 +174,22 @@ cargo test
 
 ## Building the installer
 
-```powershell
+```bash
 npm run tauri build
 ```
 
-Artifacts are written under `src-tauri/target/release/bundle/`. Updater artifact generation is
-disabled for normal local builds, so contributors do not need the release private key. The release
-workflow enables it with `--config '{"bundle":{"createUpdaterArtifacts":true}}'` and signs the
-resulting packages.
+Artifacts are written under `src-tauri/target/release/bundle/`:
+- **Windows**: `.exe` installer in `nsis/`
+- **Linux**: `.AppImage` in `appimage/` and `.deb` package in `deb/`
+- **macOS**: `.app` bundle and `.dmg` in `macos/` and `dmg/`
+
+Updater artifact generation is disabled for normal local builds, so contributors do not need the
+release private key. The release workflow enables it with `--config '{"bundle":{"createUpdaterArtifacts":true}}'`
+and signs the resulting packages.
 
 The library is declared as `crate-type = ["rlib"]` in `src-tauri/Cargo.toml`. Tauri's template also
 builds `staticlib` and `cdylib` for mobile targets; those are omitted here because SeekPlay targets
-Windows desktop and the `cdylib` link fails with `LNK1328` on MSVC 14.44. Add them back when you add
+desktop platforms. On Windows, the `cdylib` link fails with `LNK1328` on MSVC 14.44. Add them back when you add
 iOS or Android targets.
 
 ### Updater signing
@@ -267,8 +288,13 @@ to the public internet.
 
 ## Data locations
 
-Application data is stored in the Tauri app-data directory (on Windows typically
-`%APPDATA%\app.seekplay.desktop`):
+Application data is stored in the Tauri app-data directory:
+
+- **Windows**: `%APPDATA%\app.seekplay.desktop`
+- **Linux**: `~/.local/share/app.seekplay.desktop`
+- **macOS**: `~/Library/Application Support/app.seekplay.desktop`
+
+Contents:
 
 - `identity.json` — private identity material. Protect this file.
 - `settings.json`, `library.json`, `friends.json`, `activity.json`

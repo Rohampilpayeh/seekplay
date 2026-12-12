@@ -10,7 +10,8 @@ edition = "2021"
 rust-version = "1.77"
 
 [lib]
-# Windows desktop only for now: the binary links the library as an rlib.
+# Cross-platform desktop: Windows, Linux, macOS.
+# The binary links the library as an rlib on all platforms.
 # `staticlib`/`cdylib` are only needed for the mobile targets a Tauri app can also
 # produce, and linking the cdylib fails with LNK1328 on this MSVC toolchain.
 name = "seekplay_lib"

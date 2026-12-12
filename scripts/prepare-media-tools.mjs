@@ -1,11 +1,16 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
 import ffmpegPath from "ffmpeg-static";
 import ffprobe from "@ffprobe-installer/ffprobe";
 
 const output = path.resolve("src-tauri/binaries");
 fs.mkdirSync(output, { recursive: true });
+
+// Platform-specific binary extensions
+const isWindows = os.platform() === "win32";
+const ext = isWindows ? ".exe" : "";
 
 if (!ffmpegPath || !fs.existsSync(ffmpegPath)) {
   const install = spawnSync(process.execPath, [path.resolve("node_modules/ffmpeg-static/install.js")], {
@@ -23,8 +28,12 @@ for (const [name, source] of tools) {
   if (!source || !fs.existsSync(source)) {
     throw new Error(`The ${name} binary is missing. Run npm install before building SeekPlay.`);
   }
-  const destination = path.join(output, `${name}.exe`);
+  const destination = path.join(output, `${name}${ext}`);
   fs.copyFileSync(source, destination);
+  // Ensure executable permissions on Unix-like systems
+  if (!isWindows) {
+    fs.chmodSync(destination, 0o755);
+  }
   const version = spawnSync(destination, ["-version"], { encoding: "utf8" });
   if (version.status !== 0) {
     throw new Error(`The bundled ${name} binary could not be started.`);
@@ -50,4 +59,4 @@ fs.writeFileSync(
   "utf8",
 );
 
-console.log("Prepared bundled FFmpeg and FFprobe media tools.");
+console.log(`Prepared bundled FFmpeg and FFprobe media tools for ${os.platform()}.`);

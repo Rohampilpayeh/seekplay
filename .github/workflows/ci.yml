@@ -15,8 +15,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    name: Lint, build and test
+  check-windows:
+    name: Lint, build and test (Windows)
     runs-on: windows-latest
     steps:
       - name: Check out the repository
@@ -65,3 +65,83 @@ jobs:
       - name: Rust tests
         working-directory: src-tauri
         run: cargo test
+
+  check-linux:
+    name: Lint, build and test (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Install Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libssl-dev \
+            libgtk-3-dev \
+            webkit2gtk-4.1 \
+            libwebkit2gtk-4.1-0 \
+            libayatana-appindicator3-1 \
+            librsvg2-common \
+            ffmpeg
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-gnu
+          components: rustfmt, clippy
+
+      - name: Cache Rust build artefacts
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Lint frontend
+        run: npm run lint
+
+      - name: Type-check frontend
+        run: npx tsc -b
+
+      - name: Build production frontend
+        run: npm run build
+
+      - name: Prepare media tools
+        run: npm run prepare:media-tools
+
+      - name: Check Rust formatting
+        working-directory: src-tauri
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        working-directory: src-tauri
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Rust tests
+        working-directory: src-tauri
+        run: cargo test
+
+      - name: Build Tauri app (Linux)
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ci-${{ github.sha }}
+          releaseName: "SeekPlay CI Build"
+          releaseBody: "CI build for Linux"
+          releaseDraft: true
+          prerelease: true
+          args: >-
+            --target x86_64-unknown-linux-gnu
+            --config '{"bundle":{"targets":["appimage","deb"],"createUpdaterArtifacts":false}}'
