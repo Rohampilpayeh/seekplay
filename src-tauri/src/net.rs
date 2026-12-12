@@ -141,6 +141,7 @@ fn instance_name(inner: &Inner) -> String {
 
 pub async fn start(inner: Arc<Inner>) -> Result<(), String> {
     stop(inner.clone()).await;
+    inner.paused_peers.write().clear();
 
     let listener = match TcpListener::bind(("0.0.0.0", 47830)).await {
         Ok(listener) => listener,
@@ -208,6 +209,14 @@ pub async fn start(inner: Arc<Inner>) -> Result<(), String> {
     });
     *inner.heartbeat_task.lock() = Some(heartbeat_task);
 
+    crate::relay::start_peer(&inner);
+
+    let presence_inner = inner.clone();
+    let presence_task = tauri::async_runtime::spawn(async move {
+        presence_loop(presence_inner).await;
+    });
+    *inner.presence_task.lock() = Some(presence_task);
+
     inner.emit_state();
     Ok(())
 }
@@ -222,6 +231,10 @@ pub async fn stop(inner: Arc<Inner>) {
     if let Some(task) = inner.discovery_task.lock().take() {
         task.abort();
     }
+    if let Some(task) = inner.presence_task.lock().take() {
+        task.abort();
+    }
+    crate::relay::stop_peer(&inner);
     if let Some(daemon) = inner.mdns.lock().take() {
         let _ = daemon.shutdown();
     }
@@ -602,6 +615,13 @@ where
             protocol,
         },
     );
+    // A fresh socket means either side actively reconnected, so the pause set by
+    // the other side's Disconnect no longer applies.
+    inner.paused_peers.write().remove(&peer_id);
+    // Pings from a replaced socket will never be answered. Keeping them would
+    // make the heartbeat declare the fresh connection dead as soon as their
+    // timeout elapses, which drops both devices.
+    inner.peer_stats.lock().remove(&peer_id);
 
     send_to_sync(&inner, &peer_id, profile_message(&inner));
 
@@ -675,18 +695,66 @@ pub async fn connect_peer(inner: Arc<Inner>, peer_id: &str) -> Result<(), String
     if inner.connections.read().contains_key(peer_id) {
         return Ok(());
     }
+    if inner.peers.read().get(peer_id).is_none() {
+        // A stored friend is still known after a restart even though peers are
+        // only kept in memory. Recreate the presence entry from the friend data
+        // so the relay can be used to reach it.
+        let friend = inner
+            .friends
+            .read()
+            .iter()
+            .find(|friend| friend.peer_id == peer_id && !friend.blocked)
+            .cloned()
+            .ok_or_else(|| "That peer is not known yet".to_string())?;
+        let mut peer = Peer::placeholder(&friend.peer_id, "", 0, PeerSource::Friend);
+        peer.username = friend.username;
+        peer.device_name = friend.device_name;
+        peer.avatar_color = friend.avatar_color;
+        peer.avatar_data = friend.avatar_data;
+        peer.friend = true;
+        inner.peers.write().insert(friend.peer_id, peer);
+    }
     let peer = inner
         .peers
         .read()
         .get(peer_id)
         .cloned()
-        .ok_or_else(|| "That peer is not known on this network".to_string())?;
-    if peer.address.is_empty() || peer.port == 0 {
-        return Err("That peer has no reachable address yet".into());
+        .ok_or_else(|| "That peer is not known yet".to_string())?;
+    if peer.blocked {
+        return Err("This device is blocked".into());
     }
-    connect_addr(inner, &peer.address, peer.port, Some(peer_id))
-        .await
-        .map(|_| ())
+
+    let has_direct_address = !peer.address.trim().is_empty()
+        && peer.port != 0
+        && !peer.address.eq_ignore_ascii_case("relay");
+    let mut direct_error = None;
+    if has_direct_address {
+        match connect_addr(inner.clone(), &peer.address, peer.port, Some(peer_id)).await {
+            Ok(_) => return Ok(()),
+            Err(error) => direct_error = Some(error),
+        }
+    }
+
+    // Manual peers are addressed by host:port, not by a stable identity, so a
+    // relay lookup by peer ID cannot help them.
+    if crate::relay::is_configured(&inner) && !peer_id.starts_with("manual_") {
+        match crate::relay::connect_peer_link(&inner, peer_id).await {
+            Ok(_) => return Ok(()),
+            Err(relay_error) => {
+                return Err(match direct_error {
+                    Some(direct_error) => {
+                        format!("Direct connection failed ({direct_error}). {relay_error}")
+                    }
+                    None => relay_error,
+                })
+            }
+        }
+    }
+
+    Err(direct_error.unwrap_or_else(|| {
+        "That peer has no reachable address yet. Turn on the internet relay, or join with a room code."
+            .into()
+    }))
 }
 
 pub async fn connect_addr(
@@ -724,8 +792,17 @@ pub async fn connect_addr(
 pub async fn connect_relay_stream(
     inner: Arc<Inner>,
     stream: DuplexStream,
+    expected: Option<&str>,
 ) -> Result<String, String> {
-    connect_stream(inner, stream, None, "relay".into(), 0, TransportKind::Relay).await
+    connect_stream(
+        inner,
+        stream,
+        expected,
+        "relay".into(),
+        0,
+        TransportKind::Relay,
+    )
+    .await
 }
 
 async fn connect_stream<S>(
@@ -824,13 +901,22 @@ fn disconnect_connection(inner: Arc<Inner>, peer_id: &str, connection_id: &str) 
         return;
     }
     inner.outgoing_requests.write().remove(peer_id);
-    {
+    inner.peer_stats.lock().remove(peer_id);
+    let (was_relay, is_friend, is_manual, is_lower_id) = {
+        let me = inner.identity.read().model.peer_id.clone();
         let mut peers = inner.peers.write();
-        if let Some(peer) = peers.get_mut(peer_id) {
-            peer.request_pending = false;
-            reset_peer_presence(peer);
+        match peers.get_mut(peer_id) {
+            Some(peer) => {
+                let relay = peer.transport == TransportKind::Relay;
+                let friend = peer.friend;
+                let manual = peer.source == PeerSource::Manual;
+                peer.request_pending = false;
+                reset_peer_presence(peer);
+                (relay, friend, manual, peer_id < me.as_str())
+            }
+            None => (false, false, false, false),
         }
-    }
+    };
     {
         let mut runtime = inner.network.write();
         runtime.reconnects = runtime.reconnects.saturating_add(1);
@@ -841,16 +927,10 @@ fn disconnect_connection(inner: Arc<Inner>, peer_id: &str, connection_id: &str) 
     );
     inner.emit_state();
 
-    let should_retry = {
-        let peers = inner.peers.read();
-        peers
-            .get(peer_id)
-            .map(|peer| {
-                peer.transport != TransportKind::Relay
-                    && (peer.friend || peer.source == PeerSource::Manual)
-            })
-            .unwrap_or(false)
-    };
+    // Only one side of a friendship redials: the lower peer ID. Two apps that
+    // both redial at once open crossed sockets and keep replacing each other.
+    // Relay sockets are re-established by the always-on presence loop.
+    let should_retry = !was_relay && (is_manual || (is_friend && is_lower_id));
     if should_retry && !inner.shutting_down.load(Ordering::Relaxed) {
         let retry_inner = inner.clone();
         let retry_peer = peer_id.to_string();
@@ -867,6 +947,75 @@ fn disconnect_connection(inner: Arc<Inner>, peer_id: &str, connection_id: &str) 
             }
         });
     }
+
+    schedule_room_rejoin(inner, peer_id);
+}
+
+/// Rejoin a room automatically when the socket to its host goes away.
+///
+/// Guests already hold the invitation token, so a fresh relay guest socket can
+/// restore playback and chat without the person doing anything. The attempt is
+/// skipped when the connection was closed on purpose (`Disconnect`), and it
+/// stops as soon as any connection to the host exists again.
+fn schedule_room_rejoin(inner: Arc<Inner>, host_id: &str) {
+    if inner.shutting_down.load(Ordering::Relaxed) {
+        return;
+    }
+    if inner.paused_peers.read().contains(host_id) {
+        return;
+    }
+    let me = inner.identity.read().model.peer_id.clone();
+    let link = {
+        let rooms = inner.rooms.read();
+        rooms
+            .values()
+            .find(|room| room.host_id == host_id && room.host_id != me)
+            .and_then(|room| {
+                room.invite
+                    .as_ref()
+                    .map(|invite| format!("seekplay://join/{}?t={}", room.code, invite.token))
+            })
+    };
+    let Some(link) = link else {
+        return;
+    };
+    let host = host_id.to_string();
+    tauri::async_runtime::spawn(async move {
+        for attempt in 0..4u64 {
+            tokio::time::sleep(Duration::from_millis(500 * (1 << attempt))).await;
+            if inner.shutting_down.load(Ordering::Relaxed) {
+                return;
+            }
+            if inner.connections.read().contains_key(&host) {
+                return;
+            }
+            let attempt = tokio::time::timeout(
+                Duration::from_secs(25),
+                crate::room::join_room(
+                    inner.clone(),
+                    JoinRoomInput {
+                        code: Some(link.clone()),
+                        link: None,
+                        address: None,
+                        password: None,
+                    },
+                ),
+            )
+            .await;
+            match attempt {
+                Ok(Ok(_)) => {
+                    inner.log("info", format!("Rejoined the room hosted by {host}"));
+                    return;
+                }
+                Ok(Err(error)) => {
+                    inner.log("debug", format!("Room rejoin: {error}"));
+                }
+                Err(_) => {
+                    inner.log("debug", "Room rejoin timed out".to_string());
+                }
+            }
+        }
+    });
 }
 
 pub async fn send_to(inner: &Arc<Inner>, peer_id: &str, message: Msg) -> bool {
@@ -1287,6 +1436,13 @@ async fn handle_message(inner: Arc<Inner>, peer_id: String, message: Msg) -> Res
             }
             inner.emit_state();
         }
+        Msg::PresencePaused => {
+            inner.paused_peers.write().insert(peer_id.clone());
+            inner.log(
+                "debug",
+                format!("{peer_id} asked to stay disconnected until either side reconnects"),
+            );
+        }
         Msg::Invite {
             room_id,
             room_name,
@@ -1353,11 +1509,25 @@ async fn heartbeat_loop(inner: Arc<Inner>) {
         }
         for peer_id in peers {
             nonce = nonce.wrapping_add(1);
+            // Relay sessions can freeze for several seconds on a bad
+            // international route. Do not tear a working room down for a
+            // hiccup: give relayed peers a floor of 15 seconds before the
+            // connection is declared dead.
+            let relayed = inner
+                .connections
+                .read()
+                .get(&peer_id)
+                .map(|connection| connection.transport == TransportKind::Relay)
+                .unwrap_or(false);
+            let mut max_age_ms = interval.saturating_mul(4);
+            if relayed {
+                max_age_ms = max_age_ms.max(15_000);
+            }
             let unresponsive = {
                 let mut stats = inner.peer_stats.lock();
                 let entry = stats.entry(peer_id.clone()).or_default();
                 entry.record_ping(nonce);
-                entry.is_unresponsive(Duration::from_millis(interval.saturating_mul(4)))
+                entry.is_unresponsive(Duration::from_millis(max_age_ms))
             };
             if unresponsive {
                 inner.log("warn", format!("Connection to {peer_id} timed out"));
@@ -1390,6 +1560,81 @@ async fn heartbeat_loop(inner: Arc<Inner>) {
         metrics_tick = metrics_tick.wrapping_add(1);
         if metrics_tick % 5 == 0 {
             inner.emit_state();
+        }
+    }
+}
+
+/// Keep accepted friends reachable across the internet.
+///
+/// Only the peer with the lower ID dials, so two apps cannot open duplicate
+/// sockets to each other at the same time. Attempts back off from 5 seconds to
+/// two minutes while a friend is offline, and reset as soon as one connects.
+async fn presence_loop(inner: Arc<Inner>) {
+    let mut next_attempt: HashMap<String, Instant> = HashMap::new();
+    let mut retry_after: HashMap<String, Duration> = HashMap::new();
+    loop {
+        tokio::time::sleep(Duration::from_secs(3)).await;
+        if inner.shutting_down.load(Ordering::Relaxed) {
+            return;
+        }
+        if !crate::relay::is_configured(&inner) {
+            continue;
+        }
+        let me = inner.identity.read().model.peer_id.clone();
+        let paused = inner.paused_peers.read().clone();
+        let friends: Vec<String> = inner
+            .friends
+            .read()
+            .iter()
+            .filter(|friend| !friend.blocked && friend.peer_id != me && friend.peer_id < me)
+            .map(|friend| friend.peer_id.clone())
+            .collect();
+        next_attempt.retain(|id, _| friends.iter().any(|friend| friend == id));
+        retry_after.retain(|id, _| friends.iter().any(|friend| friend == id));
+        for peer_id in friends {
+            if paused.contains(&peer_id) {
+                continue;
+            }
+            if inner.connections.read().contains_key(&peer_id) {
+                next_attempt.remove(&peer_id);
+                retry_after.remove(&peer_id);
+                continue;
+            }
+            let now = Instant::now();
+            if next_attempt
+                .get(&peer_id)
+                .map(|at| *at > now)
+                .unwrap_or(false)
+            {
+                continue;
+            }
+            let outcome = tokio::time::timeout(
+                Duration::from_secs(12),
+                connect_peer(inner.clone(), &peer_id),
+            )
+            .await;
+            let error = match outcome {
+                Ok(Ok(())) => None,
+                Ok(Err(error)) => Some(error),
+                Err(_) => Some("connection attempt timed out".to_string()),
+            };
+            let now = Instant::now();
+            match error {
+                None => {
+                    retry_after.remove(&peer_id);
+                    next_attempt.insert(peer_id, now + Duration::from_secs(20));
+                }
+                Some(error) => {
+                    let previous = retry_after
+                        .get(&peer_id)
+                        .copied()
+                        .unwrap_or(Duration::from_secs(5));
+                    let wait = (previous * 2).min(Duration::from_secs(120));
+                    retry_after.insert(peer_id.clone(), wait);
+                    next_attempt.insert(peer_id.clone(), now + wait);
+                    inner.log("debug", format!("Friend presence for {peer_id}: {error}"));
+                }
+            }
         }
     }
 }

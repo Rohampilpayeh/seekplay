@@ -124,6 +124,9 @@ pub enum Msg {
         request_id: String,
         accept: bool,
     },
+    /// The other device asked not to be reconnected automatically. Older builds
+    /// skip this message instead of dropping the connection.
+    PresencePaused,
     Invite {
         room_id: String,
         room_name: String,

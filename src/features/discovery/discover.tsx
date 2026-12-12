@@ -37,6 +37,7 @@ import { useAppStore } from "@/store/app";
 import { api, isDesktop } from "@/services/bridge";
 import { formatRelativeTime } from "@/lib/utils";
 import type { Peer } from "@/types";
+import { AddFriendByIdButton } from "@/features/friends/add-by-id";
 
 export function DiscoverPage() {
   const [params] = useSearchParams();
@@ -205,9 +206,10 @@ export function DiscoverPage() {
     <PageContainer>
       <PageHeader
         title="Nearby devices"
-        description="Find people running SeekPlay on this network, or connect directly by address."
+        description="Find people running SeekPlay on this network, connect directly by address, or add a friend by ID from anywhere."
         actions={
           <>
+            <AddFriendByIdButton />
             <Button variant="secondary" size="sm" onClick={refresh} loading={refreshing}>
               <RefreshCw />
               Refresh
@@ -364,6 +366,7 @@ export function DiscoverPage() {
           </div>
           {peers.map((peer) => {
             const isMe = peer.id === snapshot.identity.peerId;
+            const viaRelay = peer.transport === "relay" || peer.address === "relay";
             return (
               <div
                 key={peer.id}
@@ -385,7 +388,7 @@ export function DiscoverPage() {
                       {peer.roomCode ? <Badge variant="accent">In a room</Badge> : null}
                     </div>
                     <p className="truncate font-mono text-2xs text-muted-foreground">
-                      {peer.address}:{peer.port}
+                      {viaRelay ? "Internet relay" : `${peer.address}:${peer.port}`}
                     </p>
                   </div>
                 </div>
@@ -395,7 +398,13 @@ export function DiscoverPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <StatusDot
-                    status={peer.online ? "online" : peer.address ? "connecting" : "offline"}
+                    status={
+                      peer.online
+                        ? "online"
+                        : peer.address && !viaRelay
+                          ? "connecting"
+                          : "offline"
+                    }
                   />
                   <div>
                     <p className="text-2xs text-foreground">
@@ -403,7 +412,7 @@ export function DiscoverPage() {
                         ? `${Math.round(peer.rttMs)} ms`
                         : peer.online
                           ? "Connected"
-                          : peer.address
+                          : peer.address && !viaRelay
                             ? "Found"
                             : "Offline"}
                     </p>
@@ -477,7 +486,8 @@ export function DiscoverPage() {
           <DialogHeader>
             <DialogTitle>Connect by address</DialogTitle>
             <DialogDescription>
-              Use this when mDNS discovery is unavailable, for example across subnets or over a VPN.
+              Use this on the same network, for example when mDNS discovery is unavailable across
+              subnets or a VPN. For friends on another network, add them by ID instead.
             </DialogDescription>
           </DialogHeader>
           <DialogBody className="space-y-3">
@@ -494,7 +504,8 @@ export function DiscoverPage() {
                 onKeyDown={(event) => event.key === "Enter" && void submitManual()}
               />
               <p className="mt-1.5 text-2xs text-muted-foreground">
-                Find the port under Settings → Network on the other device.{" "}
+                Find the port under Settings → Network on the other device. This address is a
+                private LAN address; over the internet use Add by ID.{" "}
                 {isDesktop ? "" : "Desktop app required."}
               </p>
             </div>

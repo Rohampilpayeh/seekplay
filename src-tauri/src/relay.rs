@@ -11,10 +11,12 @@
 //!
 //! Guest flow: one data WebSocket, then the normal client handshake.
 
+use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::Duration;
 
 use futures_util::{SinkExt, StreamExt};
+use sha2::{Digest, Sha256};
 use tokio::io::{AsyncReadExt, AsyncWriteExt, DuplexStream};
 use tokio_tungstenite::tungstenite::Message;
 
@@ -51,6 +53,38 @@ pub fn base(inner: &Inner) -> String {
 
 pub fn is_configured(inner: &Inner) -> bool {
     !base(inner).trim().is_empty()
+}
+
+/// Where the always-on friend relay task lives in `relay_tasks`.
+const PEER_TASK: &str = "@peer";
+
+/// The relay identifier for a peer identity.
+///
+/// This reuses the room pairing path (`control` + `guest` + `host`) with a
+/// deterministic code derived from the peer ID, so a friend can be reached
+/// from any network without opening ports, and the relay needs no extra route.
+/// The relay normalizes codes to A-Z/0-9, so the same normalization is applied
+/// here before the ID is sent.
+pub fn peer_code(peer_id: &str) -> String {
+    let normalized: String = peer_id
+        .chars()
+        .filter(|value| value.is_ascii_alphanumeric())
+        .collect::<String>()
+        .to_ascii_uppercase();
+    format!("P2P{normalized}")
+}
+
+/// A stable control key for the friend relay.
+///
+/// The relay remembers the first key for a code for five minutes and rejects a
+/// different one. Deriving the key from the identity secret means restarts keep
+/// the same key instead of locking the install out of its own entry.
+fn peer_control_key(inner: &Inner) -> String {
+    let identity = inner.identity.read();
+    let mut hasher = Sha256::new();
+    hasher.update(identity.secret_key.as_bytes());
+    hasher.update(b"seekplay-relay-peer-control");
+    hex::encode(hasher.finalize())
 }
 
 fn ws_endpoint(base: &str) -> String {
@@ -130,8 +164,29 @@ async fn host_online(base: &str, code: &str) -> Result<bool, String> {
         .unwrap_or(false))
 }
 
+/// Wait briefly for a host's control socket to register.
+///
+/// The host socket re-registers a moment after a room is created or the app
+/// starts, so a single immediate status check can report "offline" while the
+/// room is about to be reachable.
+async fn wait_for_host(base: &str, code: &str, attempts: u32) -> Result<bool, String> {
+    if host_online(base, code).await? {
+        return Ok(true);
+    }
+    for _ in 0..attempts {
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        if host_online(base, code).await? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 /// Connect a WebSocket and expose it as an in-memory byte stream.
-async fn connect_stream(url: &str) -> Result<DuplexStream, String> {
+async fn connect_stream(
+    url: &str,
+    log: Option<(Arc<Inner>, String)>,
+) -> Result<DuplexStream, String> {
     let config = Some(tokio_tungstenite::tungstenite::protocol::WebSocketConfig {
         max_message_size: Some(8 * 1024 * 1024),
         max_frame_size: Some(8 * 1024 * 1024),
@@ -150,19 +205,44 @@ async fn connect_stream(url: &str) -> Result<DuplexStream, String> {
     let (mut relay_read, mut relay_write) = tokio::io::split(relay_side);
 
     // Relay -> app.
+    let (read_inner, read_label) = match log {
+        Some((inner, label)) => (Some(inner), label),
+        None => (None, String::new()),
+    };
     tokio::spawn(async move {
-        while let Some(message) = stream.next().await {
-            match message {
-                Ok(Message::Binary(bytes)) => {
+        loop {
+            match stream.next().await {
+                Some(Ok(Message::Binary(bytes))) => {
                     if relay_write.write_all(&bytes).await.is_err() {
                         break;
                     }
                     let _ = relay_write.flush().await;
                 }
-                Ok(Message::Close(_)) | Err(_) => break,
-                // Control messages are only used on the host control socket.
-                Ok(Message::Text(_)) | Ok(Message::Ping(_)) | Ok(Message::Pong(_)) => {}
-                Ok(Message::Frame(_)) => {}
+                Some(Ok(Message::Close(frame))) => {
+                    if let Some(inner) = &read_inner {
+                        inner.log(
+                            "debug",
+                            format!("Relay {read_label} closed by the relay: {frame:?}"),
+                        );
+                    }
+                    break;
+                }
+                Some(Err(error)) => {
+                    if let Some(inner) = &read_inner {
+                        inner.log("debug", format!("Relay {read_label} socket error: {error}"));
+                    }
+                    break;
+                }
+                Some(Ok(_)) => {}
+                None => {
+                    if let Some(inner) = &read_inner {
+                        inner.log(
+                            "debug",
+                            format!("Relay {read_label} socket ended without a close frame"),
+                        );
+                    }
+                    break;
+                }
             }
         }
     });
@@ -198,7 +278,7 @@ pub async fn join(
     token: Option<&str>,
     base: &str,
 ) -> Result<String, String> {
-    if !host_online(base, code).await? {
+    if !wait_for_host(base, code, 6).await? {
         return Err(
             "The host is not connected to the SeekPlay relay right now. Ask them to keep the room open."
                 .into(),
@@ -212,8 +292,8 @@ pub async fn join(
             ("token", token.unwrap_or_default()),
         ],
     );
-    let stream = connect_stream(&url).await?;
-    net::connect_relay_stream(inner.clone(), stream).await
+    let stream = connect_stream(&url, Some((inner.clone(), format!("room guest {code}")))).await?;
+    net::connect_relay_stream(inner.clone(), stream, None).await
 }
 
 /// Register an open room with the relay and keep the control channel alive.
@@ -240,17 +320,22 @@ pub fn start_host(inner: &Arc<Inner>, room_id: &str, code: &str, token: &str, ba
             if inner_task.rooms.read().get(&task_room).is_none() {
                 break;
             }
-            match host_control(inner_task.clone(), &code, &token, &base, &key).await {
+            match control_loop(
+                inner_task.clone(),
+                &code,
+                &token,
+                &base,
+                &key,
+                LinkKind::Room,
+            )
+            .await
+            {
                 Ok(()) => {}
                 Err(error) => {
                     inner_task.log("warn", format!("Relay control: {error}"));
                 }
             }
-            {
-                let mut runtime = inner_task.network.write();
-                runtime.relay_active = false;
-            }
-            inner_task.emit_state();
+            clear_relay_active(&inner_task);
             if inner_task.rooms.read().get(&task_room).is_none() {
                 break;
             }
@@ -260,8 +345,80 @@ pub fn start_host(inner: &Arc<Inner>, room_id: &str, code: &str, token: &str, ba
     inner.relay_tasks.lock().insert(room_id, task);
 }
 
+/// Turn the relay indicator off unless the always-on friend entry still holds a
+/// control socket, in which case the relay remains usable for rooms too.
+fn clear_relay_active(inner: &Inner) {
+    if inner.relay_tasks.lock().contains_key(PEER_TASK) {
+        return;
+    }
+    inner.network.write().relay_active = false;
+    inner.emit_state();
+}
+
+/// Keep this device reachable by peer ID for friends on other networks.
+///
+/// This runs for the life of the app whenever the relay is configured, so a
+/// friend with this peer ID can connect without sharing an IP address or a room
+/// code. It reuses the room control/guest pairing described at the top of this
+/// module.
+pub fn start_peer(inner: &Arc<Inner>) {
+    if !is_configured(inner) {
+        return;
+    }
+    {
+        let tasks = inner.relay_tasks.lock();
+        if tasks.contains_key(PEER_TASK) {
+            return;
+        }
+    }
+
+    let inner_task = inner.clone();
+    let task = tauri::async_runtime::spawn(async move {
+        loop {
+            if inner_task.shutting_down.load(Ordering::Relaxed) {
+                break;
+            }
+            let relay_base = base(&inner_task);
+            if relay_base.trim().is_empty() {
+                break;
+            }
+            let code = peer_code(&inner_task.identity.read().model.peer_id);
+            let key = peer_control_key(&inner_task);
+            match control_loop(
+                inner_task.clone(),
+                &code,
+                "",
+                &relay_base,
+                &key,
+                LinkKind::Peer,
+            )
+            .await
+            {
+                Ok(()) => {}
+                Err(error) => {
+                    inner_task.log("warn", format!("Friend relay: {error}"));
+                }
+            }
+            inner_task.network.write().relay_active = false;
+            inner_task.emit_state();
+            if inner_task.shutting_down.load(Ordering::Relaxed) {
+                break;
+            }
+            tokio::time::sleep(Duration::from_secs(3)).await;
+        }
+    });
+    inner.relay_tasks.lock().insert(PEER_TASK.into(), task);
+}
+
 pub fn stop_host(inner: &Arc<Inner>, room_id: &str) {
     if let Some(task) = inner.relay_tasks.lock().remove(room_id) {
+        task.abort();
+    }
+    clear_relay_active(inner);
+}
+
+pub fn stop_peer(inner: &Arc<Inner>) {
+    if let Some(task) = inner.relay_tasks.lock().remove(PEER_TASK) {
         task.abort();
     }
     inner.network.write().relay_active = false;
@@ -280,12 +437,42 @@ pub fn stop_all(inner: &Arc<Inner>) {
     inner.network.write().relay_active = false;
 }
 
-async fn host_control(
+/// Connect to a friend by peer ID through the relay and complete the normal
+/// encrypted handshake. Verifies that the peer behind the code is the one we
+/// asked for.
+pub async fn connect_peer_link(inner: &Arc<Inner>, peer_id: &str) -> Result<String, String> {
+    let relay_base = base(inner.as_ref());
+    if relay_base.trim().is_empty() {
+        return Err("Internet relay is turned off".into());
+    }
+    let code = peer_code(peer_id);
+    if !wait_for_host(&relay_base, &code, 2).await? {
+        return Err(
+            "That friend is not online right now. Ask them to open SeekPlay and keep it running."
+                .into(),
+        );
+    }
+    let url = ws_url(
+        &relay_base,
+        &[("room", &code), ("role", "guest"), ("token", "")],
+    );
+    let stream = connect_stream(&url, Some((inner.clone(), format!("friend {code}")))).await?;
+    net::connect_relay_stream(inner.clone(), stream, Some(peer_id)).await
+}
+
+#[derive(Clone, Copy)]
+enum LinkKind {
+    Room,
+    Peer,
+}
+
+async fn control_loop(
     inner: Arc<Inner>,
     code: &str,
     token: &str,
     base: &str,
     key: &str,
+    kind: LinkKind,
 ) -> Result<(), String> {
     let url = ws_url(
         base,
@@ -303,7 +490,10 @@ async fn host_control(
             .map_err(|error| format!("control connection failed: {error}"))?;
 
     inner.network.write().relay_active = true;
-    inner.log("info", "Internet relay is available for this room");
+    match kind {
+        LinkKind::Room => inner.log("info", "Internet relay is available for this room"),
+        LinkKind::Peer => inner.log("info", "Your friend ID is reachable over the internet"),
+    }
     inner.emit_state();
 
     while let Some(message) = socket.next().await {
@@ -319,6 +509,10 @@ async fn host_control(
                     continue;
                 };
                 let slot = slot.to_string();
+                inner.log(
+                    "debug",
+                    format!("Relay guest event: code={code} slot={slot}"),
+                );
                 let inner_guest = inner.clone();
                 let code = code.to_string();
                 let token = token.to_string();
@@ -354,7 +548,7 @@ async fn host_guest(
             ("token", token),
         ],
     );
-    let stream = connect_stream(&url).await?;
+    let stream = connect_stream(&url, Some((inner.clone(), format!("room host {slot}")))).await?;
     net::accept_relay_stream(inner, stream).await
 }
 
@@ -375,6 +569,22 @@ mod tests {
         assert_eq!(
             ws_endpoint("wss://relay.example/ws"),
             "wss://relay.example/ws"
+        );
+    }
+
+    #[test]
+    fn peer_codes_are_stable_and_relay_safe() {
+        assert_eq!(
+            peer_code("peer_1a2b3c4d5e6f7a8b"),
+            "P2PPEER1A2B3C4D5E6F7A8B"
+        );
+        assert_eq!(peer_code("Peer-1a2b"), "P2PPEER1A2B");
+        let code = peer_code("peer_0000000000000000");
+        assert!(code.len() <= 32, "relay codes are capped at 32 characters");
+        assert!(
+            code.chars()
+                .all(|value| value.is_ascii_uppercase() || value.is_ascii_digit()),
+            "relay normalization must not change the code"
         );
     }
 
@@ -419,7 +629,7 @@ mod tests {
             }
         });
 
-        let mut client = connect_stream(&format!("ws://{address}"))
+        let mut client = connect_stream(&format!("ws://{address}"), None)
             .await
             .expect("connect");
         client.write_all(b"hello relay").await.expect("write");
@@ -482,7 +692,9 @@ mod tests {
         });
 
         let guest_url = ws_url(base, &[("room", &code), ("role", "guest"), ("token", "")]);
-        let guest = connect_stream(&guest_url).await.expect("guest stream");
+        let guest = connect_stream(&guest_url, None)
+            .await
+            .expect("guest stream");
 
         // The app writes its handshake as soon as the socket opens, before the
         // host's data socket exists. Start that immediately to exercise the race.
@@ -535,7 +747,7 @@ mod tests {
                 ("token", ""),
             ],
         );
-        let host = connect_stream(&host_url).await.expect("host stream");
+        let host = connect_stream(&host_url, None).await.expect("host stream");
 
         let server = tokio::spawn(async move {
             let mut stream = host;
@@ -563,5 +775,124 @@ mod tests {
         client.await.expect("client task");
         server.await.expect("server task").expect("server result");
         control_task.abort();
+    }
+
+    /// Sends a ping every second for twenty seconds through one relay session to
+    /// show whether the relay itself stalls after a few frames.
+    #[tokio::test]
+    #[ignore = "uses the public relay"]
+    async fn relay_session_keeps_forwarding_for_twenty_seconds() {
+        use crate::protocol::{self, Msg};
+
+        let base = std::env::var("SEEKPLAY_RELAY_URL").unwrap_or_else(|_| DEFAULT_RELAY_URL.into());
+        let base = base.as_str();
+        let code = crate::crypto::random_code();
+        let key = crate::crypto::random_token(16);
+
+        let control_url = ws_url(base, &[("room", &code), ("role", "control"), ("key", &key)]);
+        let (mut control, _) = tokio_tungstenite::connect_async(control_url)
+            .await
+            .expect("control connection");
+        let (slot_tx, slot_rx) = tokio::sync::oneshot::channel::<String>();
+        tokio::spawn(async move {
+            while let Some(Ok(Message::Text(text))) = control.next().await {
+                let Ok(value) = serde_json::from_str::<serde_json::Value>(&text) else {
+                    continue;
+                };
+                if value.get("type").and_then(|value| value.as_str()) != Some("guest") {
+                    continue;
+                }
+                if let Some(slot) = value.get("slot").and_then(|value| value.as_str()) {
+                    let _ = slot_tx.send(slot.to_string());
+                    return;
+                }
+            }
+        });
+
+        let guest_url = ws_url(base, &[("room", &code), ("role", "guest"), ("token", "")]);
+        let guest = connect_stream(&guest_url, None)
+            .await
+            .expect("guest stream");
+
+        let client = tokio::spawn(async move {
+            let mut stream = guest;
+            let identity = test_identity();
+            let (hello, secret) = crate::crypto::new_hello(
+                &identity, "client", "Guest", "Guest PC", "#5B91A3", None, 0,
+            )
+            .expect("client hello");
+            protocol::write_handshake(&mut stream, &hello)
+                .await
+                .expect("client handshake write");
+            let server_hello = protocol::read_handshake(&mut stream)
+                .await
+                .expect("server handshake read");
+            let (mut send_cipher, mut recv_cipher) = crate::crypto::complete_handshake(
+                &server_hello,
+                secret,
+                &hello.nonce,
+                &server_hello.nonce,
+            )
+            .expect("client handshake");
+            for nonce in 0..20u64 {
+                protocol::write_msg(&mut stream, &mut send_cipher, &Msg::Ping { nonce, at: 7 })
+                    .await
+                    .expect("ping write");
+                let pong = tokio::time::timeout(
+                    Duration::from_secs(10),
+                    protocol::read_msg(&mut stream, &mut recv_cipher),
+                )
+                .await
+                .unwrap_or_else(|_| panic!("no pong for nonce {nonce}"));
+                match pong.expect("pong read") {
+                    Msg::Pong { nonce: got, .. } => assert_eq!(got, nonce),
+                    other => panic!("unexpected message: {other:?}"),
+                }
+                tokio::time::sleep(Duration::from_secs(1)).await;
+            }
+        });
+
+        let slot = tokio::time::timeout(Duration::from_secs(15), slot_rx)
+            .await
+            .expect("slot notification timed out")
+            .expect("slot notification");
+        let host_url = ws_url(
+            base,
+            &[
+                ("room", &code),
+                ("role", "host"),
+                ("slot", &slot),
+                ("token", ""),
+            ],
+        );
+        let host = connect_stream(&host_url, None).await.expect("host stream");
+
+        let server = tokio::spawn(async move {
+            let mut stream = host;
+            let client = protocol::read_handshake(&mut stream).await?;
+            let identity = test_identity();
+            let (hello, secret) = crate::crypto::new_hello(
+                &identity, "server", "Host", "Host PC", "#5B91A3", None, 47830,
+            )?;
+            protocol::write_handshake(&mut stream, &hello).await?;
+            let (mut recv_cipher, mut send_cipher) =
+                crate::crypto::complete_handshake(&client, secret, &client.nonce, &hello.nonce)?;
+            loop {
+                match protocol::read_msg(&mut stream, &mut recv_cipher).await? {
+                    Msg::Ping { nonce, at } => {
+                        protocol::write_msg(
+                            &mut stream,
+                            &mut send_cipher,
+                            &Msg::Pong { nonce, at },
+                        )
+                        .await?;
+                    }
+                    _ => return Ok::<(), String>(()),
+                }
+            }
+        });
+
+        client.await.expect("client task");
+        server.abort();
     }
 }

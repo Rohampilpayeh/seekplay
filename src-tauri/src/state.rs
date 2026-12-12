@@ -118,6 +118,7 @@ pub struct Inner {
     pub listener_task: Mutex<Option<tauri::async_runtime::JoinHandle<()>>>,
     pub heartbeat_task: Mutex<Option<tauri::async_runtime::JoinHandle<()>>>,
     pub discovery_task: Mutex<Option<tauri::async_runtime::JoinHandle<()>>>,
+    pub presence_task: Mutex<Option<tauri::async_runtime::JoinHandle<()>>>,
     pub connections: RwLock<HashMap<String, Connection>>,
     pub peer_stats: Mutex<HashMap<String, PeerStats>>,
     pub pending_update: Mutex<Option<tauri_plugin_updater::Update>>,
@@ -129,6 +130,8 @@ pub struct Inner {
     pub room_passwords: Mutex<HashMap<String, String>>,
     pub join_waiters: Mutex<HashMap<String, tokio::sync::mpsc::UnboundedSender<Msg>>>,
     pub relay_tasks: Mutex<HashMap<String, tauri::async_runtime::JoinHandle<()>>>,
+    /// Peers the user disconnected by hand; automatic presence must leave them alone.
+    pub paused_peers: RwLock<std::collections::HashSet<String>>,
     pub shutting_down: AtomicBool,
 }
 

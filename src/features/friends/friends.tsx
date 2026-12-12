@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import {
   Check,
   Clapperboard,
+  Copy,
   MoreHorizontal,
   Search,
   ShieldBan,
@@ -38,6 +39,7 @@ import { useAppStore } from "@/store/app";
 import { api } from "@/services/bridge";
 import { formatRelativeTime } from "@/lib/utils";
 import type { Friend } from "@/types";
+import { AddFriendByIdButton } from "./add-by-id";
 
 export function FriendsPage() {
   const navigate = useNavigate();
@@ -102,6 +104,18 @@ export function FriendsPage() {
     }
   };
 
+  const copyId = async () => {
+    if (!snapshot.identity.peerId) return;
+    try {
+      await navigator.clipboard.writeText(snapshot.identity.peerId);
+      toast.success("Friend ID copied", {
+        description: "Send it to anyone so they can add you from their network.",
+      });
+    } catch {
+      toast.error("Could not copy the ID");
+    }
+  };
+
   const respondRequest = async (requestId: string, accept: boolean) => {
     setBusy(requestId);
     try {
@@ -135,14 +149,36 @@ export function FriendsPage() {
     <PageContainer>
       <PageHeader
         title="Friends"
-        description="Add people on your network and invite them to a watch party."
+        description="Add people by ID from any network, or invite nearby friends to a watch party."
         actions={
-          <Button size="sm" onClick={() => navigate("/discover")}>
-            <UserPlus />
-            Find people
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <AddFriendByIdButton />
+            <Button size="sm" onClick={() => navigate("/discover")}>
+              <UserPlus />
+              Find people
+            </Button>
+          </div>
         }
       />
+
+      <div className="mb-5 flex flex-wrap items-center gap-2 rounded-lg border border-border/70 bg-[hsl(var(--background))] px-3 py-2">
+        <span className="text-2xs text-muted-foreground">Your friend ID</span>
+        <code className="min-w-0 flex-1 truncate font-mono text-2xs text-foreground">
+          {snapshot.identity.peerId || "Initializing…"}
+        </code>
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          onClick={() => void copyId()}
+          aria-label="Copy your friend ID"
+          disabled={!snapshot.identity.peerId}
+        >
+          <Copy />
+        </Button>
+        <span className="basis-full text-2xs text-muted-foreground sm:basis-auto">
+          Share it to get friend requests from any network.
+        </span>
+      </div>
 
       <div className="mb-5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         <Badge variant="outline">{snapshot.friends.length - blocked.length} friends</Badge>

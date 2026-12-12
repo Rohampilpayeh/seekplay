@@ -266,6 +266,7 @@ pub async fn connect_peer(
     peer_id: String,
 ) -> Result<AppSnapshot, String> {
     let inner = inner(&state);
+    inner.paused_peers.write().remove(&peer_id);
     net::connect_peer(inner.clone(), &peer_id).await?;
     Ok(inner.snapshot())
 }
@@ -273,6 +274,10 @@ pub async fn connect_peer(
 #[tauri::command]
 pub fn disconnect_peer(state: State<'_, AppState>, peer_id: String) -> Result<AppSnapshot, String> {
     let inner = inner(&state);
+    inner.paused_peers.write().insert(peer_id.clone());
+    if inner.connections.read().contains_key(&peer_id) {
+        net::send_to_sync(&inner, &peer_id, Msg::PresencePaused);
+    }
     inner.connections.write().remove(&peer_id);
     inner.outgoing_requests.write().remove(&peer_id);
     if let Some(peer) = inner.peers.write().get_mut(&peer_id) {
@@ -283,41 +288,52 @@ pub fn disconnect_peer(state: State<'_, AppState>, peer_id: String) -> Result<Ap
     Ok(inner.snapshot())
 }
 
-#[tauri::command]
-pub async fn add_friend(
-    state: State<'_, AppState>,
-    peer_id: String,
-) -> Result<AppSnapshot, String> {
-    let inner = inner(&state);
-    if peer_id == inner.identity.read().model.peer_id {
+/// Dial a peer (directly or over the relay) and deliver a friend request.
+async fn send_friend_request(inner: &Arc<Inner>, peer_id: &str) -> Result<(), String> {
+    let me = inner.identity.read().model.peer_id.clone();
+    if peer_id == me {
         return Err("You cannot add this device as a friend".into());
     }
-    let peer = inner
-        .peers
+    if inner
+        .friends
         .read()
-        .get(&peer_id)
-        .cloned()
-        .ok_or_else(|| "That device is not known on this network".to_string())?;
-    if peer.blocked {
-        return Err("This device is blocked".into());
+        .iter()
+        .any(|friend| friend.peer_id == peer_id && !friend.blocked)
+    {
+        return Ok(());
     }
-    if peer.friend || inner.outgoing_requests.read().contains_key(&peer_id) {
-        return Ok(inner.snapshot());
+    if inner.outgoing_requests.read().contains_key(peer_id) {
+        return Ok(());
+    }
+    {
+        let peers = inner.peers.read();
+        if peers.get(peer_id).map(|peer| peer.blocked).unwrap_or(false) {
+            return Err("This device is blocked".into());
+        }
     }
 
-    // A resolved mDNS device is not connected yet. Connect only the selected device,
-    // then deliver the request; do not make every nearby device an active connection.
-    if !inner.connections.read().contains_key(&peer_id) {
-        net::connect_peer(inner.clone(), &peer_id).await?;
+    // Resolved LAN devices, relay peers and stored friends all go through the
+    // same path: dial if needed, then deliver the request.
+    inner.paused_peers.write().remove(peer_id);
+    if !inner.connections.read().contains_key(peer_id) {
+        net::connect_peer(inner.clone(), peer_id)
+            .await
+            .map_err(|error| format!("The friend request could not be delivered. {error}"))?;
     }
-    if !inner.connections.read().contains_key(&peer_id) {
+    if !inner.connections.read().contains_key(peer_id) {
         return Err("The device did not connect".into());
     }
 
+    let peer = inner
+        .peers
+        .read()
+        .get(peer_id)
+        .cloned()
+        .ok_or_else(|| "That device is not known on this network".to_string())?;
     let settings = inner.settings.read().clone();
     let request = FriendRequest {
         id: format!("fr_{}", uuid::Uuid::new_v4().simple()),
-        peer_id: inner.identity.read().model.peer_id.clone(),
+        peer_id: me,
         username: if settings.username.trim().is_empty() {
             "A nearby device".into()
         } else {
@@ -331,14 +347,14 @@ pub async fn add_friend(
     inner
         .outgoing_requests
         .write()
-        .insert(peer_id.clone(), request.id.clone());
-    if let Some(entry) = inner.peers.write().get_mut(&peer_id) {
+        .insert(peer_id.to_string(), request.id.clone());
+    if let Some(entry) = inner.peers.write().get_mut(peer_id) {
         entry.request_pending = true;
     }
 
-    if !net::send_to_sync(&inner, &peer_id, Msg::FriendRequest { request }) {
-        inner.outgoing_requests.write().remove(&peer_id);
-        if let Some(entry) = inner.peers.write().get_mut(&peer_id) {
+    if !net::send_to_sync(inner, peer_id, Msg::FriendRequest { request }) {
+        inner.outgoing_requests.write().remove(peer_id);
+        if let Some(entry) = inner.peers.write().get_mut(peer_id) {
             entry.request_pending = false;
         }
         return Err("The friend request could not be delivered".into());
@@ -350,6 +366,113 @@ pub async fn add_friend(
         Some(peer.username.clone()),
     );
     inner.emit_state();
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn add_friend(
+    state: State<'_, AppState>,
+    peer_id: String,
+) -> Result<AppSnapshot, String> {
+    let inner = inner(&state);
+    let peer = inner
+        .peers
+        .read()
+        .get(&peer_id)
+        .cloned()
+        .ok_or_else(|| "That device is not known on this network".to_string())?;
+    if peer.friend {
+        return Ok(inner.snapshot());
+    }
+    if peer.blocked {
+        return Err("This device is blocked".into());
+    }
+    send_friend_request(&inner, &peer_id).await?;
+    Ok(inner.snapshot())
+}
+
+/// Add a friend from anywhere by their peer ID.
+///
+/// A full ID always works over the relay. A username is resolved only against
+/// devices already known on this machine, because usernames are not unique; the
+/// error then asks for the full ID instead of guessing.
+#[tauri::command]
+pub async fn add_friend_by_id(
+    state: State<'_, AppState>,
+    input: String,
+) -> Result<AppSnapshot, String> {
+    let inner = inner(&state);
+    let value = input.trim();
+    if value.is_empty() {
+        return Err("Enter a friend ID".into());
+    }
+    let me = inner.identity.read().model.peer_id.clone();
+    let lower = value.to_ascii_lowercase();
+    let peer_id = if lower.starts_with("peer_") {
+        lower
+    } else {
+        let mut matches: Vec<String> = Vec::new();
+        for peer in inner.peers.read().values() {
+            if peer.id != me
+                && (peer.username.eq_ignore_ascii_case(value)
+                    || peer.device_name.eq_ignore_ascii_case(value))
+            {
+                matches.push(peer.id.clone());
+            }
+        }
+        for friend in inner.friends.read().iter() {
+            if !friend.blocked
+                && friend.peer_id != me
+                && (friend.username.eq_ignore_ascii_case(value)
+                    || friend.device_name.eq_ignore_ascii_case(value))
+                && !matches.contains(&friend.peer_id)
+            {
+                matches.push(friend.peer_id.clone());
+            }
+        }
+        match matches.len() {
+            0 => {
+                return Err(
+                    "No device with that name is known yet. Paste the full friend ID instead (Settings → This device)."
+                        .into(),
+                )
+            }
+            1 => matches[0].clone(),
+            _ => {
+                return Err(
+                    "More than one device matches that name. Paste the full friend ID instead."
+                        .into(),
+                )
+            }
+        }
+    };
+    if peer_id == me {
+        return Err("You cannot add this device as a friend".into());
+    }
+    if !peer_id.starts_with("peer_") || peer_id.len() < 10 {
+        return Err("That friend ID does not look right. It starts with peer_".into());
+    }
+
+    let created = {
+        let mut peers = inner.peers.write();
+        let created = !peers.contains_key(&peer_id);
+        let entry = peers
+            .entry(peer_id.clone())
+            .or_insert_with(|| Peer::placeholder(&peer_id, "", 0, PeerSource::Friend));
+        entry.source = PeerSource::Friend;
+        if entry.blocked {
+            return Err("This device is blocked".into());
+        }
+        created
+    };
+    inner.emit_state();
+    if let Err(error) = send_friend_request(&inner, &peer_id).await {
+        if created && !inner.connections.read().contains_key(&peer_id) {
+            inner.peers.write().remove(&peer_id);
+            inner.emit_state();
+        }
+        return Err(error);
+    }
     Ok(inner.snapshot())
 }
 
@@ -439,7 +562,7 @@ pub fn block_peer(
 }
 
 #[tauri::command]
-pub fn respond_friend_request(
+pub async fn respond_friend_request(
     state: State<'_, AppState>,
     request_id: String,
     accept: bool,
@@ -453,7 +576,10 @@ pub fn respond_friend_request(
         .cloned()
         .ok_or_else(|| "That friend request has already been handled".to_string())?;
     if !inner.connections.read().contains_key(&request.peer_id) {
-        return Err("The other device is offline. Reconnect before answering.".into());
+        inner.paused_peers.write().remove(&request.peer_id);
+        net::connect_peer(inner.clone(), &request.peer_id)
+            .await
+            .map_err(|error| format!("The other device could not be reached. {error}"))?;
     }
     if !net::send_to_sync(
         &inner,
@@ -514,12 +640,18 @@ pub fn respond_friend_request(
 }
 
 #[tauri::command]
-pub fn invite_friend_to_room(
+pub async fn invite_friend_to_room(
     state: State<'_, AppState>,
     room_id: String,
     peer_id: String,
 ) -> Result<(), String> {
     let inner = inner(&state);
+    if !inner.connections.read().contains_key(&peer_id) {
+        inner.paused_peers.write().remove(&peer_id);
+        net::connect_peer(inner.clone(), &peer_id)
+            .await
+            .map_err(|error| format!("That friend could not be reached. {error}"))?;
+    }
     room::invite_friend_to_room(&inner, &room_id, &peer_id)
 }
 

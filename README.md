@@ -5,9 +5,9 @@
 
   **Watch together. Stay connected.**
 
-  Local-first, peer-to-peer watch-together for Windows. Discover friends on your network, create
-  private rooms, and keep playback of files you already own in sync — no cloud account, central
-  video server, or cloud storage.
+  Local-first, peer-to-peer watch-together for Windows. Add friends on your network or across the
+  internet by ID, create private rooms, and keep playback of files you already own in sync — no
+  cloud account, central video server, or cloud storage.
 
   [![CI](https://img.shields.io/github/actions/workflow/status/Rohampilpayeh/seekplay/ci.yml?branch=main&label=CI)](https://github.com/Rohampilpayeh/seekplay/actions/workflows/ci.yml)
   [![Release](https://img.shields.io/github/v/release/Rohampilpayeh/seekplay?label=release)](https://github.com/Rohampilpayeh/seekplay/releases/latest)
@@ -45,7 +45,7 @@ may show an unknown-publisher warning.
 Each release also publishes `SHA256SUMS.txt`. To verify a download in PowerShell:
 
 ```powershell
-Get-FileHash .\SeekPlay_1.1.0_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\SeekPlay_1.2.2_x64-setup.exe -Algorithm SHA256
 ```
 
 Compare the result with the matching line in the release's `SHA256SUMS.txt` before running the
@@ -61,6 +61,10 @@ installer.
   peers and forwards the same encrypted frames used on the LAN, so it cannot read chats, files,
   room state or media. A self-hosted relay is supported, and invite links carry the host's relay
   URL.
+- **Friends across the internet by ID.** Every install keeps a presence entry on the relay, so a
+  friend ID (`peer_…`) works from any network with no room code, port forwarding or VPN. Accepted
+  friends reconnect through the relay automatically and show as online for invitations. A direct
+  address that stops answering also falls back to the relay.
 - **Rooms.** Multi-step room creation (name, description, capacity, password, visibility,
   playback mode, permissions), unique room IDs, human room codes, invite tokens, invite links and
   QR codes. A room code alone never authenticates; private rooms require the invite token and
@@ -209,6 +213,10 @@ SeekPlay still prefers a direct LAN connection. If a room code is not advertised
 network, the app connects through the relay configured in **Settings → Network → Internet relay**.
 The relay is a Cloudflare Worker that pairs one host with one guest and forwards the encrypted byte
 stream unchanged. Room approval, passwords and invite tokens are still enforced by the app.
+
+The same pairing path gives each install a stable peer entry, so **Add by ID** can reach a friend on
+another network without a room code. The ID is the local peer identity shown in Settings; it is
+shareable but not secret, so treat it like a username. Friend requests still require approval.
 
 To deploy your own relay, see [`relay/README.md`](relay/README.md). The free Cloudflare Workers
 plan is sufficient for personal use.

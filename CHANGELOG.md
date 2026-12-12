@@ -3,6 +3,34 @@
 All notable changes to SeekPlay are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
 
+## [1.2.2] - 2026-12-11
+
+### Added
+
+- **Add friends from any network by peer ID.** Every install now keeps a presence entry on the
+  relay, so Add by ID on Friends and Nearby devices dials the friend directly with nothing but the
+  ID that starts with `peer_`. No room code, port forwarding, VPN or shared LAN is needed.
+- A copyable **friend ID** on the Friends page and in Settings → This device. Typing a device name
+  also works for a device this PC has already found.
+- Accepted friends are dialled automatically through the relay, so they show as online and can
+  receive room invitations as soon as both apps are open. Only the device with the lower peer ID
+  dials, which avoids duplicate sockets.
+
+### Fixed
+
+- **"That peer has no reachable address yet" is gone.** Saved addresses now fall back to the
+  encrypted relay when a direct connection fails, and Connect on a relay peer reconnects instead
+  of refusing to try.
+- Answering a friend request or inviting a friend reconnects first if the other device is no
+  longer connected, instead of failing with "offline".
+- Disconnect now stays disconnected on both devices; the friend link is not re-established until
+  either side connects again.
+- A short internet stall no longer drops a relayed room: relayed peers now get 15 seconds of
+  unanswered heartbeats before the connection is considered dead.
+- Guests rejoin an open room automatically after their relay link to the host drops, using the
+  invitation token they already hold, so playback and chat recover without a manual rejoin.
+- The Discover list shows relay peers as "Internet relay" rather than `relay:0`.
+
 ## [1.2.1] - 2026-12-10
 
 ### Fixed

@@ -5,6 +5,11 @@ forwarding or a VPN. It pairs a host and a guest by room code and forwards opaqu
 frames. SeekPlay's own handshake and ChaCha20-Poly1305 session run end to end above it, so the
 relay cannot read chats, files, room state, or media.
 
+Each install also keeps a control socket on a deterministic code derived from its peer ID
+(`P2P` + the ID, normalized to A-Z/0-9). **Add by ID** uses the same control/guest pairing, so
+friends can connect from any network without a room code. The code is derived from the shareable
+peer ID, and the app still requires the other person to approve a friend request.
+
 ## What it costs
 
 The Cloudflare Workers **free plan** is enough for personal use:

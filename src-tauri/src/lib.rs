@@ -111,6 +111,7 @@ pub fn run() {
                 listener_task: Mutex::new(None),
                 heartbeat_task: Mutex::new(None),
                 discovery_task: Mutex::new(None),
+                presence_task: Mutex::new(None),
                 connections: RwLock::new(HashMap::new()),
                 peer_stats: Mutex::new(HashMap::new()),
                 pending_update: Mutex::new(None),
@@ -122,6 +123,7 @@ pub fn run() {
                 room_passwords: Mutex::new(HashMap::new()),
                 join_waiters: Mutex::new(HashMap::new()),
                 relay_tasks: Mutex::new(HashMap::new()),
+                paused_peers: RwLock::new(std::collections::HashSet::new()),
                 shutting_down: AtomicBool::new(false),
             });
 
@@ -220,6 +222,7 @@ pub fn run() {
             commands::connect_peer,
             commands::disconnect_peer,
             commands::add_friend,
+            commands::add_friend_by_id,
             commands::remove_friend,
             commands::toggle_favorite_friend,
             commands::block_peer,

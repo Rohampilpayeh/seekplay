@@ -50,12 +50,11 @@ jobs:
             Download the `.exe` installer below for Windows 10/11 x64. FFmpeg and FFprobe are
             included; no separate media-tool installation is required.
 
-            **What's new in 1.2.0:** guests without the file can watch the host's film live or
-            download it over the encrypted room connection, on LAN or through the internet relay.
-            Rooms also stay connected when an older socket is replaced, which fixes guests joining
-            and then disconnecting on both devices. Version 1.2.1 also fixes the version shown in
-            Settings, which was hardcoded to 1.1.1 and made the updater report "Up to date". See
-            `CHANGELOG.md` for the full list.
+            **What's new in 1.2.2:** friends can be added from any network by peer ID, with no room
+            code, port forwarding or shared LAN. Accepted friends are dialled through the encrypted
+            relay and appear online for invitations, and a saved address that stops answering falls
+            back to the relay. Version 1.2.1 fixed the version label in Settings, and 1.2.0 added
+            watch-live / Download film plus the room-drop fix. See `CHANGELOG.md` for the full list.
 
             The signed updater manifest (`latest.json`) and signature are published alongside the
             installer. SeekPlay 1.1.0 and later can check Settings → Updates and install new signed

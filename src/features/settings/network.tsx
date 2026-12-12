@@ -216,7 +216,7 @@ export function NetworkSettings() {
 
       <SettingsSection
         title="Internet relay"
-        description="Lets people join from different networks without port forwarding or a VPN. The relay only forwards encrypted traffic — it cannot read chats, files or media."
+        description="Lets people join from different networks and lets friends reach you by ID, with no port forwarding or VPN. The relay only forwards encrypted traffic — it cannot read chats, files or media."
       >
         <SettingRow
           title="Relay server"
@@ -241,7 +241,7 @@ export function NetworkSettings() {
         </SettingRow>
         <SettingRow
           title="Relay status"
-          description="The relay is contacted when you host a room and when a room code is not found on your local network."
+          description="The relay is contacted when you host a room, when a room code is not found on your local network, and while SeekPlay is open so friends can reach you by ID."
         >
           <Badge variant={status.relayActive ? "success" : "outline"}>
             {status.relayActive

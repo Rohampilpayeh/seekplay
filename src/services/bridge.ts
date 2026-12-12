@@ -93,6 +93,7 @@ const desktopApi = {
   disconnectPeer: (peerId: string) => call<AppSnapshot>("disconnect_peer", { peerId }),
 
   addFriend: (peerId: string) => call<AppSnapshot>("add_friend", { peerId }),
+  addFriendById: (input: string) => call<AppSnapshot>("add_friend_by_id", { input }),
   removeFriend: (peerId: string) => call<AppSnapshot>("remove_friend", { peerId }),
   toggleFavoriteFriend: (peerId: string) => call<AppSnapshot>("toggle_favorite_friend", { peerId }),
   blockPeer: (peerId: string, blocked: boolean) =>

@@ -6,15 +6,15 @@
 
 ## Current release
 
-- Version: 1.2.1
-- Release date: 2026-12-10
+- Version: 1.2.2
+- Release date: 2026-12-11
 - Platform: Windows 10 and Windows 11, x64
 - Price: free, MIT license
-- Installer asset name: `SeekPlay_1.2.1_x64-setup.exe`
+- Installer asset name: `SeekPlay_1.2.2_x64-setup.exe`
 - Always-current installer page: https://github.com/Rohampilpayeh/seekplay/releases/latest
 - Checksums: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/SHA256SUMS.txt
 - Signed updater manifest: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/latest.json
-- 1.2.1 release notes: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.2.1
+- 1.2.2 release notes: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.2.2
 - Launch video on GitHub: https://github.com/Rohampilpayeh/seekplay/releases/download/v1.1.1/SeekPlay-launch.mp4
 - 1.1.0 release notes: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.1.0
 
@@ -30,6 +30,14 @@
 - Imports media folders into a local library with artwork, search and watch progress.
 - Updates itself from Settings → Updates using signed GitHub Releases manifests.
 - Offers optional mpv and VLC adapters.
+
+## New in 1.2.2
+
+- Friends can be added from any network by peer ID. Each install keeps a presence entry on the
+  encrypted relay, so no room code, port forwarding, VPN or shared LAN is required.
+- Accepted friends are dialled automatically through the relay and appear online for invitations.
+- A direct address that stops answering falls back to the relay instead of failing with
+  "That peer has no reachable address yet".
 
 ## New in 1.2.0
 

@@ -79,6 +79,7 @@ fn test_inner(app: &tauri::AppHandle, username: &str) -> Arc<Inner> {
         listener_task: Mutex::new(None),
         heartbeat_task: Mutex::new(None),
         discovery_task: Mutex::new(None),
+        presence_task: Mutex::new(None),
         connections: RwLock::new(HashMap::new()),
         peer_stats: Mutex::new(HashMap::new()),
         pending_update: Mutex::new(None),
@@ -90,6 +91,7 @@ fn test_inner(app: &tauri::AppHandle, username: &str) -> Arc<Inner> {
         room_passwords: Mutex::new(HashMap::new()),
         join_waiters: Mutex::new(HashMap::new()),
         relay_tasks: Mutex::new(HashMap::new()),
+        paused_peers: RwLock::new(std::collections::HashSet::new()),
         shutting_down: AtomicBool::new(false),
     })
 }
@@ -125,6 +127,61 @@ async fn scenario(app: tauri::AppHandle) {
     remote_media::init(guest.clone());
     net::start(host.clone()).await.expect("host network");
     net::start(guest.clone()).await.expect("guest network");
+
+    // Friend relay: reach the host with nothing but its peer ID. This is the
+    // path used when two friends are on different networks and share no room.
+    let host_peer_id = host.identity.read().model.peer_id.clone();
+    {
+        let timestamp = chrono::Utc::now().to_rfc3339();
+        guest.friends.write().push(Friend {
+            peer_id: host_peer_id.clone(),
+            username: "Host".into(),
+            device_name: "repro-host".into(),
+            avatar_color: "#5B91A3".into(),
+            avatar_data: None,
+            added_at: timestamp.clone(),
+            last_seen: timestamp,
+            favorite: false,
+            blocked: false,
+        });
+        let mut placeholder = Peer::placeholder(&host_peer_id, "", 0, PeerSource::Friend);
+        placeholder.friend = true;
+        guest
+            .peers
+            .write()
+            .insert(host_peer_id.clone(), placeholder);
+    }
+    let mut linked = false;
+    let mut link_error = String::new();
+    for _ in 0..15 {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        match net::connect_peer(guest.clone(), &host_peer_id).await {
+            Ok(()) => {
+                linked = true;
+                break;
+            }
+            Err(error) => link_error = error,
+        }
+    }
+    if !linked {
+        panic!(
+            "friend could not be reached by peer ID: {link_error}{}{}",
+            logs(&host, "HOST"),
+            logs(&guest, "GUEST")
+        );
+    }
+    if !host
+        .connections
+        .read()
+        .contains_key(&guest.identity.read().model.peer_id)
+    {
+        panic!(
+            "host did not accept the friend connection{}{}",
+            logs(&host, "HOST"),
+            logs(&guest, "GUEST")
+        );
+    }
+    println!("friend reached by peer ID over the relay");
 
     let created = room::create_room(
         &host,

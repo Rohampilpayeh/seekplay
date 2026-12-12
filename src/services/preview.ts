@@ -615,6 +615,29 @@ export function createPreviewApi() {
       }
       return makeReply();
     },
+    addFriendById: async (input: string) => {
+      const term = input.trim().toLowerCase();
+      const peer = snapshot.peers.find(
+        (item) =>
+          item.id.toLowerCase() === term ||
+          item.username.toLowerCase() === term ||
+          item.deviceName.toLowerCase() === term,
+      );
+      if (peer && !snapshot.friends.some((friend) => friend.peerId === peer.id)) {
+        peer.friend = true;
+        snapshot.friends.push({
+          peerId: peer.id,
+          username: peer.username,
+          deviceName: peer.deviceName,
+          avatarColor: peer.avatarColor,
+          addedAt: new Date().toISOString(),
+          lastSeen: peer.lastSeen,
+          favorite: false,
+          blocked: false,
+        });
+      }
+      return makeReply();
+    },
     removeFriend: async (peerId: string) => {
       snapshot.friends = snapshot.friends.filter((friend) => friend.peerId !== peerId);
       snapshot.peers = snapshot.peers.map((peer) =>
