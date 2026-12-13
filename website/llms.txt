@@ -6,15 +6,15 @@
 
 ## Current release
 
-- Version: 1.2.2
-- Release date: 2026-12-11
+- Version: 1.2.3
+- Release date: 2026-12-13
 - Platform: Windows 10 and Windows 11, x64
 - Price: free, MIT license
-- Installer asset name: `SeekPlay_1.2.2_x64-setup.exe`
+- Installer asset name: `SeekPlay_1.2.3_x64-setup.exe`
 - Always-current installer page: https://github.com/Rohampilpayeh/seekplay/releases/latest
 - Checksums: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/SHA256SUMS.txt
 - Signed updater manifest: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/latest.json
-- 1.2.2 release notes: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.2.2
+- 1.2.3 release notes: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.2.3
 - Launch video on GitHub: https://github.com/Rohampilpayeh/seekplay/releases/download/v1.1.1/SeekPlay-launch.mp4
 - 1.1.0 release notes: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.1.0
 
@@ -30,6 +30,13 @@
 - Imports media folders into a local library with artwork, search and watch progress.
 - Updates itself from Settings → Updates using signed GitHub Releases manifests.
 - Offers optional mpv and VLC adapters.
+
+## New in 1.2.3
+
+- Easier friend adding with an improved dialog, copy-ID button, and clearer instructions.
+- New room creation wizard with QR code invites for quick sharing.
+- Linux fullscreen and minimized-window UI fixes with a `short:` breakpoint for compact layouts.
+- Improved page scroll behavior on navigation and responsive padding.
 
 ## New in 1.2.2
 
