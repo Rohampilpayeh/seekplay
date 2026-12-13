@@ -3,6 +3,30 @@
 All notable changes to SeekPlay are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
 
+## [1.2.3] - 2026-12-13
+
+### Added
+
+- **Easier friend adding.** Improved add-friend dialog with a copy-ID button to share your own ID,
+  clearer instructions for exchanging friend IDs, and better error handling with inline feedback.
+- **Room creation wizard.** New step-by-step room creation dialog with QR code invites for quick
+  sharing — guests can scan to join from any device without typing.
+
+### Fixed
+
+- **Linux fullscreen and minimized-window layouts.** A new `short:` breakpoint (max-height: 640px)
+  keeps the interface usable at any window size, with proper viewport height handling via `h-dvh`.
+- **Page scroll behavior.** Pages now reset scroll position on navigation, preventing stale scroll
+  offsets on WebKit/Linux.
+- **Dialog overflow.** Dialogs now use `88dvh` max-height with `overflow-x-hidden` to prevent
+  horizontal overflow on small screens.
+- **Responsive padding.** Improved padding on all pages for better mobile and small-window layouts.
+
+### Changed
+
+- **Version display.** The app version now reads from package.json at build time.
+- **Website and documentation.** Updated to reflect v1.2.3 features and release notes.
+
 ## [1.2.2] - 2026-12-11
 
 ### Added
