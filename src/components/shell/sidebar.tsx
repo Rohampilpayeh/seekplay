@@ -58,8 +58,8 @@ function NavEntry({
         className={cn(
           "group relative flex items-center rounded-xl transition-colors",
           collapsed
-            ? "mx-auto h-[50px] w-[76px] flex-col justify-center gap-1.5 px-1 text-[10px] leading-none"
-            : "h-10 gap-3 px-3 text-xs",
+            ? "mx-auto h-[50px] w-[76px] flex-col justify-center gap-1.5 px-1 text-[10px] leading-none short:h-8 short:gap-0"
+            : "h-10 gap-3 px-3 text-xs short:h-8",
           isActive
             ? "bg-sidebar-active font-medium text-sidebar-foreground"
             : "text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-foreground",
@@ -75,7 +75,7 @@ function NavEntry({
             isActive ? "text-highlight" : "text-sidebar-muted group-hover:text-sidebar-foreground",
           )}
         />
-        <span className={cn("max-w-full", collapsed ? "text-center leading-[1.1]" : "truncate")}>
+        <span className={cn("max-w-full", collapsed ? "text-center leading-[1.1] short:hidden" : "truncate")}>
           {collapsed ? (item.shortLabel ?? item.label) : item.label}
         </span>
         {badge ? (
@@ -120,7 +120,7 @@ export function Sidebar({
     >
       <div
         className={cn(
-          "flex h-16 shrink-0 items-center border-b border-sidebar-border/80",
+          "flex h-16 shrink-0 items-center border-b border-sidebar-border/80 short:h-14",
           collapsed ? "justify-center px-2" : "px-4",
         )}
       >
@@ -129,16 +129,16 @@ export function Sidebar({
         </NavLink>
       </div>
 
-      <nav className="min-h-0 flex-1 overflow-y-auto px-1.5 py-3 no-scrollbar" aria-label="Primary">
-        <div className="space-y-1">
+      <nav className="min-h-0 flex-1 overflow-y-auto px-1.5 py-3 no-scrollbar short:py-2" aria-label="Primary">
+        <div className="space-y-1 short:space-y-0.5">
           {NAV_ITEMS.map((item) => (
             <NavEntry key={item.to} item={item} collapsed={collapsed} />
           ))}
         </div>
         <div
-          className={cn("my-3 border-t border-sidebar-border/70", collapsed ? "mx-4" : "mx-2")}
+          className={cn("my-3 border-t border-sidebar-border/70 short:my-2", collapsed ? "mx-4" : "mx-2")}
         />
-        <div className="space-y-1" aria-label="Tools">
+        <div className="space-y-1 short:space-y-0.5" aria-label="Tools">
           {TOOL_ITEMS.map((item) => (
             <NavEntry
               key={item.to}
@@ -153,7 +153,7 @@ export function Sidebar({
         </div>
       </nav>
 
-      <div className="shrink-0 space-y-1 border-t border-sidebar-border p-2">
+      <div className="shrink-0 space-y-1 border-t border-sidebar-border p-2 short:flex short:items-center short:justify-center short:gap-1 short:space-y-0 short:p-1.5">
         <Tooltip
           content={lan ? `${online} devices connected` : "Network listener is off"}
           side="right"

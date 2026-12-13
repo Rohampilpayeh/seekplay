@@ -149,35 +149,34 @@ export function FriendsPage() {
     <PageContainer>
       <PageHeader
         title="Friends"
-        description="Add people by ID from any network, or invite nearby friends to a watch party."
+        description="Share IDs to connect from any network, or add someone nearby."
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <AddFriendByIdButton />
-            <Button size="sm" onClick={() => navigate("/discover")}>
-              <UserPlus />
-              Find people
+            <Button variant="secondary" size="sm" onClick={() => navigate("/discover")}>
+              <Users />
+              Find nearby
             </Button>
+            <AddFriendByIdButton size="sm" />
           </div>
         }
       />
 
-      <div className="mb-5 flex flex-wrap items-center gap-2 rounded-lg border border-border/70 bg-[hsl(var(--background))] px-3 py-2">
-        <span className="text-2xs text-muted-foreground">Your friend ID</span>
-        <code className="min-w-0 flex-1 truncate font-mono text-2xs text-foreground">
-          {snapshot.identity.peerId || "Initializing…"}
-        </code>
+      <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border/70 bg-card px-3 py-2.5">
+        <div className="min-w-0 flex-1 basis-48">
+          <p className="text-xs font-medium">Your friend ID</p>
+          <code className="block truncate font-mono text-2xs text-muted-foreground" title={snapshot.identity.peerId}>
+            {snapshot.identity.peerId || "Initializing…"}
+          </code>
+        </div>
         <Button
-          variant="ghost"
-          size="icon-xs"
+          variant="secondary"
+          size="sm"
           onClick={() => void copyId()}
-          aria-label="Copy your friend ID"
           disabled={!snapshot.identity.peerId}
         >
           <Copy />
+          Copy your ID
         </Button>
-        <span className="basis-full text-2xs text-muted-foreground sm:basis-auto">
-          Share it to get friend requests from any network.
-        </span>
       </div>
 
       <div className="mb-5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -294,17 +293,10 @@ export function FriendsPage() {
           title={snapshot.friends.length === 0 ? "No friends yet" : "No matches"}
           description={
             snapshot.friends.length === 0
-              ? "Find someone on your network and send a request. They choose whether to accept."
+              ? "Paste a friend ID to connect from any network, or find someone on your Wi-Fi."
               : "Try a different name."
           }
-          action={
-            snapshot.friends.length === 0 ? (
-              <Button variant="secondary" size="sm" onClick={() => navigate("/discover")}>
-                <UserPlus />
-                Discover devices
-              </Button>
-            ) : undefined
-          }
+          action={snapshot.friends.length === 0 ? <AddFriendByIdButton size="sm" /> : undefined}
         />
       ) : (
         <div className="grid gap-2 lg:grid-cols-2">

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { UserPlus } from "lucide-react";
+import { Copy, Globe2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,15 +20,18 @@ import { api } from "@/services/bridge";
  * so this works without a shared network, port forwarding or a room code.
  */
 export function AddFriendByIdButton({ children, ...props }: ButtonProps) {
+  const snapshot = useAppStore((state) => state.snapshot);
   const apply = useAppStore((state) => state.apply);
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const add = async () => {
     const input = value.trim();
-    if (!input) return;
+    if (!input || busy) return;
     setBusy(true);
+    setError(null);
     try {
       apply(await api.addFriendById(input));
       toast.success("Friend request sent", {
@@ -36,64 +39,135 @@ export function AddFriendByIdButton({ children, ...props }: ButtonProps) {
       });
       setValue("");
       setOpen(false);
-    } catch (error) {
-      toast.error("Friend request not sent", {
-        description: error instanceof Error ? error.message : undefined,
-      });
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "Check the ID and your connection, then try again.",
+      );
     } finally {
       setBusy(false);
     }
   };
 
+  const copyId = async () => {
+    if (!snapshot.identity.peerId) return;
+    try {
+      await navigator.clipboard.writeText(snapshot.identity.peerId);
+      toast.success("Your friend ID is copied", {
+        description: "Send it to your friend so they can add you.",
+      });
+    } catch {
+      toast.error("Could not copy your ID", {
+        description: "Select the ID and copy it manually.",
+      });
+    }
+  };
+
   return (
     <>
-      <Button {...props} onClick={() => setOpen(true)}>
+      <Button
+        {...props}
+        onClick={() => {
+          setError(null);
+          setOpen(true);
+        }}
+      >
         {children ?? (
           <>
             <UserPlus />
-            Add by ID
+            Add friend
           </>
         )}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent size="sm">
-          <DialogHeader>
-            <DialogTitle>Add a friend by ID</DialogTitle>
-            <DialogDescription>
-              Works across the internet. On the other device, open Settings → This device and send
-              the ID that starts with{" "}
-              <span className="font-mono text-foreground">peer_</span>.
+        <DialogContent size="sm" className="flex flex-col overflow-hidden">
+          <DialogHeader className="shrink-0 pr-8">
+            <DialogTitle>Add a friend</DialogTitle>
+            <DialogDescription className="text-xs">
+              Exchange friend IDs once, then invite each other to watch parties.
             </DialogDescription>
           </DialogHeader>
-          <DialogBody className="space-y-3">
-            <div>
-              <label htmlFor="friend-id" className="mb-1.5 block text-xs font-medium">
-                Friend ID or device name
-              </label>
-              <Input
-                id="friend-id"
-                value={value}
-                onChange={(event) => setValue(event.target.value)}
-                placeholder="peer_1a2b3c4d5e6f7a8b"
-                autoFocus
-                spellCheck={false}
-                autoComplete="off"
-                onKeyDown={(event) => event.key === "Enter" && void add()}
-              />
-              <p className="mt-1.5 text-2xs text-muted-foreground">
-                A name only works for a device this PC has already found. The full ID always
-                works, even on a different network.
-              </p>
-            </div>
-          </DialogBody>
-          <DialogFooter>
-            <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
-              Cancel
-            </Button>
-            <Button size="sm" loading={busy} disabled={!value.trim()} onClick={() => void add()}>
-              Send request
-            </Button>
-          </DialogFooter>
+          <form
+            className="flex min-h-0 flex-1 flex-col"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void add();
+            }}
+          >
+            <DialogBody className="min-h-0 flex-1 space-y-4 overflow-y-auto scrollbar-slim">
+              <div>
+                <label htmlFor="friend-id" className="mb-1.5 block text-xs font-medium">
+                  1. Paste your friend&apos;s ID
+                </label>
+                <Input
+                  id="friend-id"
+                  value={value}
+                  onChange={(event) => {
+                    setValue(event.target.value);
+                    setError(null);
+                  }}
+                  placeholder="peer_1a2b3c4d5e6f7a8b"
+                  autoFocus
+                  required
+                  spellCheck={false}
+                  autoComplete="off"
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? "friend-id-error" : "friend-id-hint"}
+                />
+                {error ? (
+                  <p id="friend-id-error" role="alert" className="mt-1.5 text-xs text-danger">
+                    {error}
+                  </p>
+                ) : (
+                  <p id="friend-id-hint" className="mt-1.5 text-2xs leading-relaxed text-muted-foreground">
+                    They can copy it below. A device name also works if this PC has already found it
+                    nearby.
+                  </p>
+                )}
+              </div>
+
+              <div className="rounded-lg border border-border/70 bg-[hsl(var(--background))] p-3">
+                <label htmlFor="your-friend-id" className="block text-xs font-medium">
+                  2. Share your ID with them
+                </label>
+                <div className="mt-2 flex items-center gap-2">
+                  <Input
+                    id="your-friend-id"
+                    readOnly
+                    value={snapshot.identity.peerId || "Initializing…"}
+                    className="min-w-0 font-mono text-2xs"
+                    onFocus={(event) => event.target.select()}
+                  />
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="shrink-0"
+                    onClick={() => void copyId()}
+                    disabled={!snapshot.identity.peerId}
+                  >
+                    <Copy />
+                    Copy my ID
+                  </Button>
+                </div>
+                <p className="mt-2 flex items-start gap-1.5 text-2xs leading-relaxed text-muted-foreground">
+                  <Globe2 className="mt-0.5 size-3.5 shrink-0 text-accent-strong" />
+                  Works on the same Wi-Fi or different networks. No account or port forwarding
+                  needed.
+                </p>
+              </div>
+            </DialogBody>
+            <DialogFooter className="shrink-0">
+              <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" size="sm" loading={busy} disabled={!value.trim() || busy}>
+                <UserPlus />
+                Send friend request
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </>
