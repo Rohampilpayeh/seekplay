@@ -173,7 +173,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           # Find and hash AppImage
-          appimage=$(find src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/appimage/ -name "*.AppImage" | head -1)
+          # Only our own package: the bundle folder also contains the linuxdeploy
+          # AppImage used to build it, and hashing that would publish a bad checksum.
+          appimage=$(find src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/appimage/ -name "SeekPlay_*.AppImage" | head -1)
           if [ -z "$appimage" ]; then
             echo "AppImage not found"
             exit 1
@@ -184,7 +186,7 @@ jobs:
           gh release upload "${{ github.ref_name }}" SHA256SUMS-AppImage.txt --clobber
 
           # Find and hash .deb
-          deb=$(find src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/deb/ -name "*.deb" | head -1)
+          deb=$(find src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/deb/ -name "SeekPlay_*.deb" | head -1)
           if [ -n "$deb" ]; then
             deb_hash=$(sha256sum "$deb" | awk '{print $1}')
             deb_name=$(basename "$deb")
