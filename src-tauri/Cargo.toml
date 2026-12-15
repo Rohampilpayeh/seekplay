@@ -35,7 +35,7 @@ futures-util = "0.3"
 tokio-tungstenite = { version = "0.24", default-features = false, features = ["connect", "rustls-tls-webpki-roots"] }
 mdns-sd = "0.22"
 if-addrs = "0.13"
-walkdir = "2"
+walkdir = "3"
 uuid = { version = "1", features = ["v4"] }
 chrono = { version = "0.4", features = ["serde"] }
 base64 = "0.22"
