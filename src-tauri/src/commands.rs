@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -288,7 +289,142 @@ pub fn disconnect_peer(state: State<'_, AppState>, peer_id: String) -> Result<Ap
     Ok(inner.snapshot())
 }
 
+/// Queue an outgoing request so it survives a restart and is retried until the
+/// other side answers.
+fn queue_friend_request(inner: &Arc<Inner>, peer_id: &str, request_id: &str) {
+    let peer = inner.peers.read().get(peer_id).cloned();
+    let mut queue = inner.pending_friend_requests.write();
+    let timestamp = now();
+    if let Some(entry) = queue.iter_mut().find(|entry| entry.peer_id == peer_id) {
+        entry.request_id = request_id.to_string();
+        entry.at = timestamp;
+        entry.last_connection = None;
+        if let Some(peer) = &peer {
+            entry.username = peer.username.clone();
+            entry.device_name = peer.device_name.clone();
+        }
+    } else {
+        queue.push(PendingFriendRequest {
+            peer_id: peer_id.to_string(),
+            request_id: request_id.to_string(),
+            username: peer
+                .as_ref()
+                .map(|peer| peer.username.clone())
+                .unwrap_or_default(),
+            device_name: peer
+                .as_ref()
+                .map(|peer| peer.device_name.clone())
+                .unwrap_or_default(),
+            at: timestamp,
+            last_connection: None,
+        });
+    }
+    drop(queue);
+    inner
+        .outgoing_requests
+        .write()
+        .insert(peer_id.to_string(), request_id.to_string());
+    inner.persist_pending_friend_requests();
+}
+
+/// Stop retrying a request. Used after an answer, a cancel or a block.
+pub(crate) fn clear_pending_friend_request(inner: &Arc<Inner>, peer_id: &str) {
+    let removed = {
+        let mut queue = inner.pending_friend_requests.write();
+        let before = queue.len();
+        queue.retain(|entry| entry.peer_id != peer_id);
+        before != queue.len()
+    };
+    inner.outgoing_requests.write().remove(peer_id);
+    if let Some(peer) = inner.peers.write().get_mut(peer_id) {
+        peer.request_pending = false;
+    }
+    if removed {
+        inner.persist_pending_friend_requests();
+    }
+}
+
+fn outgoing_request(inner: &Arc<Inner>, request_id: String) -> FriendRequest {
+    let settings = inner.settings.read().clone();
+    FriendRequest {
+        id: request_id,
+        peer_id: inner.identity.read().model.peer_id.clone(),
+        username: if settings.username.trim().is_empty() {
+            "A nearby device".into()
+        } else {
+            settings.username.clone()
+        },
+        device_name: net::device_name(),
+        avatar_color: settings.avatar.color.clone(),
+        avatar_data: crate::avatar::local_data(&settings),
+        at: now(),
+    }
+}
+
+/// Deliver every queued request whose peer is connected right now.
+///
+/// Called whenever a connection is registered, so a friend who comes online
+/// after a request was queued receives it without either person doing anything.
+pub(crate) fn flush_pending_friend_requests(inner: &Arc<Inner>) {
+    let pending = inner.pending_friend_requests.read().clone();
+    if pending.is_empty() {
+        return;
+    }
+    let connection_ids: HashMap<String, String> = inner
+        .connections
+        .read()
+        .iter()
+        .map(|(peer_id, connection)| (peer_id.clone(), connection.id.clone()))
+        .collect();
+    let friends: Vec<String> = inner
+        .friends
+        .read()
+        .iter()
+        .map(|friend| friend.peer_id.clone())
+        .collect();
+    let me = inner.identity.read().model.peer_id.clone();
+    let mut delivered = 0usize;
+    for entry in pending {
+        if friends.iter().any(|peer| peer == &entry.peer_id) {
+            clear_pending_friend_request(inner, &entry.peer_id);
+            continue;
+        }
+        let Some(connection_id) = connection_ids.get(&entry.peer_id) else {
+            continue;
+        };
+        if entry.last_connection.as_deref() == Some(connection_id.as_str()) {
+            continue;
+        }
+        if entry.peer_id == me || inner.is_blocked(&entry.peer_id) {
+            continue;
+        }
+        let request = outgoing_request(inner, entry.request_id.clone());
+        if net::send_to_sync(inner, &entry.peer_id, Msg::FriendRequest { request }) {
+            if let Some(saved) = inner
+                .pending_friend_requests
+                .write()
+                .iter_mut()
+                .find(|saved| saved.peer_id == entry.peer_id)
+            {
+                saved.last_connection = Some(connection_id.clone());
+            }
+            delivered += 1;
+        }
+    }
+    if delivered > 0 {
+        inner.log(
+            "info",
+            format!("Delivered {delivered} queued friend request(s)"),
+        );
+        inner.emit_state();
+    }
+}
+
 /// Dial a peer (directly or over the relay) and deliver a friend request.
+///
+/// The request is saved before dialing. An offline friend therefore gets the
+/// request later instead of the add failing, and the same request is retried
+/// after reconnects until it is accepted or declined.
 async fn send_friend_request(inner: &Arc<Inner>, peer_id: &str) -> Result<(), String> {
     let me = inner.identity.read().model.peer_id.clone();
     if peer_id == me {
@@ -312,58 +448,57 @@ async fn send_friend_request(inner: &Arc<Inner>, peer_id: &str) -> Result<(), St
         }
     }
 
-    // Resolved LAN devices, relay peers and stored friends all go through the
-    // same path: dial if needed, then deliver the request.
-    inner.paused_peers.write().remove(peer_id);
-    if !inner.connections.read().contains_key(peer_id) {
-        net::connect_peer(inner.clone(), peer_id)
-            .await
-            .map_err(|error| format!("The friend request could not be delivered. {error}"))?;
-    }
-    if !inner.connections.read().contains_key(peer_id) {
-        return Err("The device did not connect".into());
-    }
-
-    let peer = inner
-        .peers
-        .read()
-        .get(peer_id)
-        .cloned()
-        .ok_or_else(|| "That device is not known on this network".to_string())?;
-    let settings = inner.settings.read().clone();
-    let request = FriendRequest {
-        id: format!("fr_{}", uuid::Uuid::new_v4().simple()),
-        peer_id: me,
-        username: if settings.username.trim().is_empty() {
-            "A nearby device".into()
-        } else {
-            settings.username.clone()
-        },
-        device_name: net::device_name(),
-        avatar_color: settings.avatar.color.clone(),
-        avatar_data: crate::avatar::local_data(&settings),
-        at: now(),
-    };
-    inner
-        .outgoing_requests
-        .write()
-        .insert(peer_id.to_string(), request.id.clone());
+    let request_id = format!("fr_{}", uuid::Uuid::new_v4().simple());
+    queue_friend_request(inner, peer_id, &request_id);
     if let Some(entry) = inner.peers.write().get_mut(peer_id) {
         entry.request_pending = true;
     }
 
-    if !net::send_to_sync(inner, peer_id, Msg::FriendRequest { request }) {
-        inner.outgoing_requests.write().remove(peer_id);
-        if let Some(entry) = inner.peers.write().get_mut(peer_id) {
-            entry.request_pending = false;
+    // Resolved LAN devices, relay peers and stored friends all go through the
+    // same path: dial if needed, then deliver the request.
+    inner.paused_peers.write().remove(peer_id);
+    let mut dial_error = None;
+    if !inner.connections.read().contains_key(peer_id) {
+        if let Err(error) = net::connect_peer(inner.clone(), peer_id).await {
+            dial_error = Some(error);
         }
-        return Err("The friend request could not be delivered".into());
     }
+
+    if inner.connections.read().contains_key(peer_id) {
+        flush_pending_friend_requests(inner);
+        let peer = inner.peers.read().get(peer_id).cloned();
+        inner.add_activity(
+            "friend",
+            &format!(
+                "Friend request sent to {}",
+                peer.as_ref()
+                    .map(|peer| peer.username.as_str())
+                    .unwrap_or(peer_id)
+            ),
+            peer.as_ref().map(|peer| peer.device_name.clone()),
+            peer.as_ref().map(|peer| peer.username.clone()),
+        );
+        inner.emit_state();
+        return Ok(());
+    }
+
+    // Keep the request queued; the presence loop retries the dial and every
+    // new connection flushes the queue.
+    inner.log(
+        "info",
+        format!(
+            "Friend request to {peer_id} queued{}",
+            dial_error
+                .as_deref()
+                .map(|error| format!(": {error}"))
+                .unwrap_or_default()
+        ),
+    );
     inner.add_activity(
         "friend",
-        &format!("Friend request sent to {}", peer.username),
-        Some(peer.device_name.clone()),
-        Some(peer.username.clone()),
+        "Friend request saved and will be delivered when they are online",
+        Some(peer_id.to_string()),
+        None,
     );
     inner.emit_state();
     Ok(())
@@ -391,58 +526,57 @@ pub async fn add_friend(
     Ok(inner.snapshot())
 }
 
-/// Add a friend from anywhere by their peer ID.
+/// Add a friend from anywhere by their peer ID or a shared friend link.
 ///
-/// A full ID always works over the relay. A username is resolved only against
-/// devices already known on this machine, because usernames are not unique; the
-/// error then asks for the full ID instead of guessing.
-#[tauri::command]
-pub async fn add_friend_by_id(
-    state: State<'_, AppState>,
-    input: String,
+/// A full ID or link always works over the relay and is queued until the other
+/// device is reachable. A username is resolved only against devices already
+/// known on this machine, because usernames are not unique; the error then asks
+/// for the full ID instead of guessing.
+pub(crate) async fn add_friend_by_id_inner(
+    inner: &Arc<Inner>,
+    input: &str,
 ) -> Result<AppSnapshot, String> {
-    let inner = inner(&state);
     let value = input.trim();
     if value.is_empty() {
-        return Err("Enter a friend ID".into());
+        return Err("Enter a friend ID or paste a friend link".into());
     }
     let me = inner.identity.read().model.peer_id.clone();
-    let lower = value.to_ascii_lowercase();
-    let peer_id = if lower.starts_with("peer_") {
-        lower
-    } else {
-        let mut matches: Vec<String> = Vec::new();
-        for peer in inner.peers.read().values() {
-            if peer.id != me
-                && (peer.username.eq_ignore_ascii_case(value)
-                    || peer.device_name.eq_ignore_ascii_case(value))
-            {
-                matches.push(peer.id.clone());
+    let peer_id = match crate::friend_link::extract_peer_id(value) {
+        Some(peer_id) => peer_id,
+        None => {
+            let mut matches: Vec<String> = Vec::new();
+            for peer in inner.peers.read().values() {
+                if peer.id != me
+                    && (peer.username.eq_ignore_ascii_case(value)
+                        || peer.device_name.eq_ignore_ascii_case(value))
+                {
+                    matches.push(peer.id.clone());
+                }
             }
-        }
-        for friend in inner.friends.read().iter() {
-            if !friend.blocked
-                && friend.peer_id != me
-                && (friend.username.eq_ignore_ascii_case(value)
-                    || friend.device_name.eq_ignore_ascii_case(value))
-                && !matches.contains(&friend.peer_id)
-            {
-                matches.push(friend.peer_id.clone());
+            for friend in inner.friends.read().iter() {
+                if !friend.blocked
+                    && friend.peer_id != me
+                    && (friend.username.eq_ignore_ascii_case(value)
+                        || friend.device_name.eq_ignore_ascii_case(value))
+                    && !matches.contains(&friend.peer_id)
+                {
+                    matches.push(friend.peer_id.clone());
+                }
             }
-        }
-        match matches.len() {
-            0 => {
-                return Err(
-                    "No device with that name is known yet. Paste the full friend ID instead (Settings → This device)."
-                        .into(),
-                )
-            }
-            1 => matches[0].clone(),
-            _ => {
-                return Err(
-                    "More than one device matches that name. Paste the full friend ID instead."
-                        .into(),
-                )
+            match matches.len() {
+                0 => {
+                    return Err(
+                        "No device with that name is known yet. Paste the full friend ID or friend link instead."
+                            .into(),
+                    )
+                }
+                1 => matches[0].clone(),
+                _ => {
+                    return Err(
+                        "More than one device matches that name. Paste the full friend ID or friend link instead."
+                            .into(),
+                    )
+                }
             }
         }
     };
@@ -466,8 +600,15 @@ pub async fn add_friend_by_id(
         created
     };
     inner.emit_state();
-    if let Err(error) = send_friend_request(&inner, &peer_id).await {
-        if created && !inner.connections.read().contains_key(&peer_id) {
+    if let Err(error) = send_friend_request(inner, &peer_id).await {
+        if created
+            && !inner.connections.read().contains_key(&peer_id)
+            && !inner
+                .pending_friend_requests
+                .read()
+                .iter()
+                .any(|request| request.peer_id == peer_id)
+        {
             inner.peers.write().remove(&peer_id);
             inner.emit_state();
         }
@@ -475,6 +616,37 @@ pub async fn add_friend_by_id(
     }
     Ok(inner.snapshot())
 }
+
+#[tauri::command]
+pub async fn add_friend_by_id(
+    state: State<'_, AppState>,
+    input: String,
+) -> Result<AppSnapshot, String> {
+    add_friend_by_id_inner(&inner(&state), &input).await
+}
+
+#[tauri::command]
+pub fn cancel_friend_request(
+    state: State<'_, AppState>,
+    peer_id: String,
+) -> Result<AppSnapshot, String> {
+    let inner = inner(&state);
+    clear_pending_friend_request(&inner, &peer_id);
+    let remove_placeholder = {
+        let peers = inner.peers.read();
+        peers
+            .get(&peer_id)
+            .map(|peer| !peer.friend && peer.source == PeerSource::Friend && peer.address.is_empty())
+            .unwrap_or(false)
+    };
+    if remove_placeholder {
+        inner.peers.write().remove(&peer_id);
+    }
+    inner.persist_pending_friend_requests();
+    inner.emit_state();
+    Ok(inner.snapshot())
+}
+
 
 #[tauri::command]
 pub fn remove_friend(state: State<'_, AppState>, peer_id: String) -> Result<AppSnapshot, String> {
@@ -561,13 +733,11 @@ pub fn block_peer(
     Ok(inner.snapshot())
 }
 
-#[tauri::command]
-pub async fn respond_friend_request(
-    state: State<'_, AppState>,
-    request_id: String,
+pub(crate) async fn respond_friend_request_inner(
+    inner: &Arc<Inner>,
+    request_id: &str,
     accept: bool,
 ) -> Result<AppSnapshot, String> {
-    let inner = inner(&state);
     let request = inner
         .pending_invites
         .read()
@@ -582,7 +752,7 @@ pub async fn respond_friend_request(
             .map_err(|error| format!("The other device could not be reached. {error}"))?;
     }
     if !net::send_to_sync(
-        &inner,
+        inner,
         &request.peer_id,
         Msg::FriendResponse {
             request_id: request.id.clone(),
@@ -596,6 +766,7 @@ pub async fn respond_friend_request(
         .pending_invites
         .write()
         .retain(|entry| entry.id != request_id);
+    clear_pending_friend_request(inner, &request.peer_id);
     if accept {
         let peer = inner
             .peers
@@ -623,7 +794,7 @@ pub async fn respond_friend_request(
                 blocked: false,
                 request_pending: false,
             });
-        ensure_friend(&inner, &peer);
+        ensure_friend(inner, &peer);
     }
     inner.add_activity(
         "friend",
@@ -637,6 +808,15 @@ pub async fn respond_friend_request(
     );
     inner.emit_state();
     Ok(inner.snapshot())
+}
+
+#[tauri::command]
+pub async fn respond_friend_request(
+    state: State<'_, AppState>,
+    request_id: String,
+    accept: bool,
+) -> Result<AppSnapshot, String> {
+    respond_friend_request_inner(&inner(&state), &request_id, accept).await
 }
 
 #[tauri::command]
@@ -1395,6 +1575,7 @@ pub fn reset_local_data(state: State<'_, AppState>) -> Result<AppSnapshot, Strin
     inner.friends.write().clear();
     inner.pending_invites.write().clear();
     inner.outgoing_requests.write().clear();
+    inner.pending_friend_requests.write().clear();
     inner.join_requests.write().clear();
     inner.room_passwords.lock().clear();
     inner.transfers.write().clear();
@@ -1428,6 +1609,7 @@ pub fn reset_local_data(state: State<'_, AppState>) -> Result<AppSnapshot, Strin
     inner.persist_library();
     inner.persist_friends();
     inner.persist_activity();
+    inner.persist_pending_friend_requests();
     inner.log("info", "Local profile and data deleted");
     // Advertise the fresh, empty profile instead of the old name and room code.
     let refresh = inner.clone();

@@ -868,11 +868,33 @@ pub struct FriendRequest {
     pub at: String,
 }
 
+/// A friend request that SeekPlay keeps trying to deliver.
+///
+/// Requests are persisted before the first network attempt, so a friend who is
+/// offline is not lost and the request is sent as soon as they come online.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PendingFriendRequest {
+    pub peer_id: String,
+    pub request_id: String,
+    #[serde(default)]
+    pub username: String,
+    #[serde(default)]
+    pub device_name: String,
+    pub at: String,
+    /// Connection that already received this request, so a reconnect-only resend
+    /// happens once instead of every time both sides notice the same socket.
+    #[serde(skip)]
+    pub last_connection: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppSnapshot {
     pub version: String,
     pub identity: Identity,
+    #[serde(default)]
+    pub friend_link: String,
     pub settings: AppSettings,
     pub network: NetworkStatus,
     pub peers: Vec<Peer>,
@@ -885,6 +907,8 @@ pub struct AppSnapshot {
     #[serde(default)]
     pub active_room_id: Option<String>,
     pub pending_invites: Vec<FriendRequest>,
+    #[serde(default)]
+    pub outgoing_friend_requests: Vec<PendingFriendRequest>,
     pub join_requests: Vec<JoinRequest>,
 }
 

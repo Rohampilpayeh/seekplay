@@ -98,10 +98,13 @@ export class RelayRoom {
 
     this.state.acceptWebSocket(server, ["control"]);
 
-    // A host that reconnects should still see guests that are already waiting.
+    // A host that reconnects should still see guests waiting for a data socket.
+    // Do not replay an already-paired guest: a second host for the same slot can
+    // otherwise replace the app's good connection and disconnect the guest when
+    // the older socket closes.
     for (const guest of this.state.getWebSockets("guest")) {
       const meta = guest.deserializeAttachment() || {};
-      if (meta.slot) {
+      if (meta.slot && this.state.getWebSockets(`host:${meta.slot}`).length === 0) {
         server.send(JSON.stringify({ type: "guest", slot: meta.slot }));
       }
     }
@@ -142,6 +145,15 @@ export class RelayRoom {
       server.accept();
       server.send(JSON.stringify({ type: "error", reason: "guest_gone" }));
       server.close(4004, "guest gone");
+      return new Response(null, { status: 101, webSocket: client });
+    }
+    if (this.state.getWebSockets(`host:${slot}`).length > 0) {
+      // Guest notifications can be repeated when a control socket reconnects.
+      // Keep the established pair intact instead of attaching a duplicate host
+      // whose later close event would tear down the guest as well.
+      server.accept();
+      server.send(JSON.stringify({ type: "error", reason: "slot_in_use" }));
+      server.close(4009, "slot already attached");
       return new Response(null, { status: 101, webSocket: client });
     }
 

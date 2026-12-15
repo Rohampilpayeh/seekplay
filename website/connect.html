@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Connect on SeekPlay</title>
+    <meta
+      name="description"
+      content="Open a SeekPlay friend link, copy the friend ID and add each other in the free watch-party app."
+    />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#2a6274" />
+    <link rel="canonical" href="https://seekplay.nxxgfwcycvvioyn07.workers.dev/connect" />
+    <link rel="icon" type="image/png" href="/assets/app-icon-96.png" />
+    <link
+      rel="preload"
+      href="/assets/fonts/AtkinsonHyperlegible-Regular.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/styles.css" />
+    <style>
+      .connect-main {
+        display: grid;
+        place-items: center;
+        min-height: calc(100vh - 77px);
+        padding-block: 64px;
+      }
+
+      .connect-card {
+        width: min(680px, 100%);
+        padding: clamp(24px, 5vw, 44px);
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        box-shadow: var(--frame-shadow);
+      }
+
+      .connect-eyebrow {
+        color: var(--accent-strong);
+        font-size: 0.8125rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .connect-card h1 {
+        margin-top: 10px;
+        font-size: clamp(2rem, 4.2vw, 2.9rem);
+      }
+
+      .connect-lede {
+        margin-top: 14px;
+        color: var(--muted);
+        font-size: 1.0625rem;
+      }
+
+      .peer-box {
+        margin-top: 28px;
+        padding: 16px;
+        background: var(--paper);
+        border: 1px dashed var(--line);
+        border-radius: 12px;
+      }
+
+      .peer-label {
+        color: var(--muted);
+        font-size: 0.8125rem;
+        font-weight: 700;
+      }
+
+      .peer-value {
+        display: block;
+        margin-top: 6px;
+        overflow-wrap: anywhere;
+        font-family: var(--font-code);
+        font-size: 0.875rem;
+        line-height: 1.5;
+      }
+
+      .peer-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 14px;
+      }
+
+      .connect-steps {
+        margin: 28px 0 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 14px;
+        counter-reset: connect-step;
+      }
+
+      .connect-steps li {
+        display: grid;
+        grid-template-columns: 28px minmax(0, 1fr);
+        gap: 12px;
+        align-items: start;
+        counter-increment: connect-step;
+      }
+
+      .connect-steps li::before {
+        content: counter(connect-step);
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--accent-soft);
+        color: var(--accent-strong);
+        font-size: 0.8125rem;
+        font-weight: 700;
+      }
+
+      .connect-steps strong {
+        display: block;
+        font-size: 0.9375rem;
+      }
+
+      .connect-steps span {
+        color: var(--muted);
+        font-size: 0.9375rem;
+      }
+
+      .connect-note {
+        margin-top: 24px;
+        padding-top: 18px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.875rem;
+      }
+
+      .connect-note a,
+      .connect-card .text-link {
+        color: var(--accent-strong);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      .connect-status {
+        margin-top: 12px;
+        min-height: 1.4em;
+        color: var(--good);
+        font-size: 0.875rem;
+        font-weight: 700;
+      }
+
+      .connect-footer {
+        padding-block: 28px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.8125rem;
+      }
+    </style>
+    <script src="/connect.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/" aria-label="SeekPlay home">
+          <img src="/assets/app-icon-96.png" alt="" width="30" height="30" />
+          <span>SeekPlay</span>
+        </a>
+        <div class="header-actions">
+          <a class="button button-small" href="https://github.com/Rohampilpayeh/seekplay/releases/latest" rel="noopener">
+            Download
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main id="main" class="connect-main">
+      <section class="container connect-card" id="connect-card">
+        <p class="connect-eyebrow">Friend link</p>
+        <h1 id="connect-title">Add each other on SeekPlay</h1>
+        <p class="connect-lede" id="connect-lede">
+          This link carries a friend ID. Copy it, then paste it into SeekPlay so you can invite each
+          other to watch parties from any network.
+        </p>
+
+        <div class="peer-box" id="peer-box" hidden>
+          <span class="peer-label">Friend ID</span>
+          <code class="peer-value" id="peer-value"></code>
+          <div class="peer-actions">
+            <button class="button" type="button" id="copy-id">Copy friend ID</button>
+            <button class="button button-secondary" type="button" id="copy-link">
+              Copy this link
+            </button>
+          </div>
+          <p class="connect-status" id="connect-status" role="status" aria-live="polite"></p>
+        </div>
+
+        <ol class="connect-steps">
+          <li>
+            <div>
+              <strong>Open SeekPlay</strong>
+              <span>Install it free for Windows or Linux if you do not have it yet.</span>
+            </div>
+          </li>
+          <li>
+            <div>
+              <strong>Go to Friends → Add friend</strong>
+              <span>Paste the friend ID from this page. Pasting the whole link works too.</span>
+            </div>
+          </li>
+          <li>
+            <div>
+              <strong>Send your own link back</strong>
+              <span>Copy your friend link in SeekPlay and send it here. When both requests meet, you are connected.</span>
+            </div>
+          </li>
+        </ol>
+
+        <p class="connect-note" id="connect-note">
+          SeekPlay delivers the request even if your friend is offline, and retries when they come
+          online. <a href="https://github.com/Rohampilpayeh/seekplay/releases/latest" rel="noopener">Download SeekPlay</a>.
+        </p>
+      </section>
+    </main>
+
+    <footer class="connect-footer">
+      <div class="container">
+        SeekPlay is free and open source. No account, no analytics, no trackers.
+      </div>
+    </footer>
+  </body>
+</html>

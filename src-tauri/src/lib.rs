@@ -3,6 +3,7 @@ mod commands;
 mod crypto;
 mod diagnostics;
 mod download;
+mod friend_link;
 mod gifs;
 mod library_server;
 mod media;
@@ -60,6 +61,22 @@ pub fn run() {
             let library: Vec<MediaItem> = state::load_json(&data_dir.join("library.json"));
             let friends: Vec<Friend> = state::load_json(&data_dir.join("friends.json"));
             let activity: Vec<ActivityEntry> = state::load_json(&data_dir.join("activity.json"));
+            let pending_friend_requests: Vec<PendingFriendRequest> =
+                state::load_json(&data_dir.join("pending_friend_requests.json"));
+            let mut outgoing_requests = HashMap::new();
+            let mut peers = HashMap::new();
+            for request in &pending_friend_requests {
+                outgoing_requests.insert(request.peer_id.clone(), request.request_id.clone());
+                let mut peer = Peer::placeholder(&request.peer_id, "", 0, PeerSource::Friend);
+                if !request.username.trim().is_empty() {
+                    peer.username = request.username.clone();
+                }
+                if !request.device_name.trim().is_empty() {
+                    peer.device_name = request.device_name.clone();
+                }
+                peer.request_pending = true;
+                peers.insert(request.peer_id.clone(), peer);
+            }
 
             let mut messages: HashMap<String, Vec<ChatMessage>> = HashMap::new();
             let chat_dir = data_dir.join("chat");
@@ -96,9 +113,10 @@ pub fn run() {
                 transfers: RwLock::new(Vec::new()),
                 transfer_io: Mutex::new(HashMap::new()),
                 transfer_timing: Mutex::new(HashMap::new()),
-                peers: RwLock::new(HashMap::new()),
+                peers: RwLock::new(peers),
                 pending_invites: RwLock::new(Vec::new()),
-                outgoing_requests: RwLock::new(HashMap::new()),
+                outgoing_requests: RwLock::new(outgoing_requests),
+                pending_friend_requests: RwLock::new(pending_friend_requests),
                 join_requests: RwLock::new(Vec::new()),
                 network: RwLock::new(NetworkRuntime::default()),
                 logs: Mutex::new(VecDeque::new()),
@@ -223,6 +241,7 @@ pub fn run() {
             commands::disconnect_peer,
             commands::add_friend,
             commands::add_friend_by_id,
+            commands::cancel_friend_request,
             commands::remove_friend,
             commands::toggle_favorite_friend,
             commands::block_peer,

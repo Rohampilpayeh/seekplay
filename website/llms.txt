@@ -6,15 +6,15 @@
 
 ## Current release
 
-- Version: 1.2.3
-- Release date: 2026-12-13
+- Version: 1.2.4
+- Release date: 2026-12-15
 - Platform: Windows 10 and Windows 11, x64
 - Price: free, MIT license
-- Installer asset name: `SeekPlay_1.2.3_x64-setup.exe`
+- Installer asset name: `SeekPlay_1.2.4_x64-setup.exe`
 - Always-current installer page: https://github.com/Rohampilpayeh/seekplay/releases/latest
 - Checksums: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/SHA256SUMS.txt
 - Signed updater manifest: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/latest.json
-- 1.2.3 release notes: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.2.3
+- 1.2.4 release notes: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.2.4
 - Launch video on GitHub: https://github.com/Rohampilpayeh/seekplay/releases/download/v1.1.1/SeekPlay-launch.mp4
 - 1.1.0 release notes: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.1.0
 
@@ -30,6 +30,16 @@
 - Imports media folders into a local library with artwork, search and watch progress.
 - Updates itself from Settings → Updates using signed GitHub Releases manifests.
 - Offers optional mpv and VLC adapters.
+
+## New in 1.2.4
+
+- Shareable friend links: `https://seekplay.nxxgfwcycvvioyn07.workers.dev/connect?peer=peer_…`
+  opens a page with the ID and copy buttons, and the same link can be pasted into Add friend.
+- Friend requests are queued and retried, so adding an offline friend works and survives a
+  restart. Two people who add each other connect immediately.
+- Fixed a relay race that could replace a live friend connection while a room join was being
+  approved and disconnect the guest. Room joins reuse the existing friend channel.
+- Fixed a deadlock that could freeze the app when a friend request was accepted.
 
 ## New in 1.2.3
 

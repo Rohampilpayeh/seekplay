@@ -106,6 +106,8 @@ pub struct Inner {
     pub pending_invites: RwLock<Vec<FriendRequest>>,
     /// Authenticated peer ID to the outgoing request ID awaiting a response.
     pub outgoing_requests: RwLock<HashMap<String, String>>,
+    /// Requests kept until the other side accepts or declines, persisted across restarts.
+    pub pending_friend_requests: RwLock<Vec<PendingFriendRequest>>,
     pub join_requests: RwLock<Vec<JoinRequest>>,
     pub network: RwLock<NetworkRuntime>,
     pub logs: Mutex<VecDeque<LogEntry>>,
@@ -289,6 +291,7 @@ impl Inner {
 
         AppSnapshot {
             version: APP_VERSION.to_string(),
+            friend_link: crate::friend_link::link_for(&identity.peer_id),
             identity,
             network: NetworkStatus {
                 discovery_enabled: runtime.discovery_enabled,
@@ -323,6 +326,7 @@ impl Inner {
             diagnostics,
             active_room_id: self.active_room.read().clone(),
             pending_invites: self.pending_invites.read().clone(),
+            outgoing_friend_requests: self.pending_friend_requests.read().clone(),
             join_requests: self.join_requests.read().clone(),
             settings,
         }
@@ -341,6 +345,14 @@ impl Inner {
     pub fn persist_friends(&self) {
         let friends = self.friends.read().clone();
         write_json(&self.data_dir.join("friends.json"), &friends);
+    }
+
+    pub fn persist_pending_friend_requests(&self) {
+        let requests = self.pending_friend_requests.read().clone();
+        write_json(
+            &self.data_dir.join("pending_friend_requests.json"),
+            &requests,
+        );
     }
 
     pub fn persist_activity(&self) {

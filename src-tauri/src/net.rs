@@ -540,6 +540,7 @@ where
     )
     .await?;
 
+    crate::commands::flush_pending_friend_requests(&inner);
     inner.log("info", format!("{} connected via {label}", client.username));
     Ok(())
 }
@@ -862,6 +863,7 @@ where
     )
     .await?;
 
+    crate::commands::flush_pending_friend_requests(&inner);
     if let Some(placeholder) = expected.filter(|id| id.starts_with("manual_")) {
         if placeholder != server.peer_id {
             inner.peers.write().remove(placeholder);
@@ -1381,8 +1383,78 @@ async fn handle_message(inner: Arc<Inner>, peer_id: String, message: Msg) -> Res
                         accept: true,
                     },
                 );
+                crate::commands::clear_pending_friend_request(&inner, &peer_id);
                 return Ok(());
             }
+
+            // Both people added each other before either accepted. Accepting
+            // immediately is the only sensible answer and avoids showing two
+            // requests that would each create the same friendship.
+            let mutual = inner
+                .pending_friend_requests
+                .read()
+                .iter()
+                .any(|entry| entry.peer_id == peer_id);
+            if mutual {
+                inner.log(
+                    "info",
+                    format!("Mutual friend request from {}", request.username),
+                );
+                inner
+                    .pending_invites
+                    .write()
+                    .retain(|entry| entry.peer_id != peer_id);
+                crate::commands::clear_pending_friend_request(&inner, &peer_id);
+                let peer = inner
+                    .peers
+                    .read()
+                    .get(&peer_id)
+                    .cloned()
+                    .unwrap_or_else(|| Peer {
+                        id: peer_id.clone(),
+                        username: request.username.clone(),
+                        device_name: request.device_name.clone(),
+                        address: String::new(),
+                        port: 0,
+                        online: true,
+                        source: PeerSource::Friend,
+                        transport: TransportKind::None,
+                        rtt_ms: None,
+                        jitter_ms: None,
+                        loss_percent: None,
+                        quality: Quality::Unknown,
+                        last_seen: now(),
+                        room_code: None,
+                        avatar_color: request.avatar_color.clone(),
+                        avatar_data: request.avatar_data.clone(),
+                        friend: true,
+                        blocked: false,
+                        request_pending: false,
+                    });
+                crate::commands::ensure_friend(&inner, &peer);
+                send_to_sync(
+                    &inner,
+                    &peer_id,
+                    Msg::FriendResponse {
+                        request_id: request.id,
+                        accept: true,
+                    },
+                );
+                inner.add_activity(
+                    "friend",
+                    &format!("You and {} are now friends", request.username),
+                    Some(request.device_name.clone()),
+                    Some(request.username.clone()),
+                );
+                inner.toast(
+                    "Friend added",
+                    &format!("You and {} are now friends", request.username),
+                    "success",
+                );
+                inner.emit_state();
+                return Ok(());
+            }
+
             inner.log("info", format!("Friend request from {}", request.username));
             {
                 let mut pending = inner.pending_invites.write();
@@ -1414,12 +1486,18 @@ async fn handle_message(inner: Arc<Inner>, peer_id: String, message: Msg) -> Res
                 inner.log("warn", "Ignored an unsolicited friend response");
                 return Ok(());
             }
-            inner.outgoing_requests.write().remove(&peer_id);
+            crate::commands::clear_pending_friend_request(&inner, &peer_id);
             if let Some(peer) = inner.peers.write().get_mut(&peer_id) {
                 peer.request_pending = false;
             }
             if accept {
-                if let Some(peer) = inner.peers.read().get(&peer_id).cloned() {
+                // Clone the peer in its own statement. A guard created in an
+                // `if let` scrutinee lives until the end of the whole `if let`,
+                // so reading inside it and then calling ensure_friend (which
+                // takes peers.write()) would deadlock this task and every other
+                // task waiting on the peer list.
+                let peer = inner.peers.read().get(&peer_id).cloned();
+                if let Some(peer) = peer {
                     crate::commands::ensure_friend(&inner, &peer);
                 }
                 inner.toast(
@@ -1452,6 +1530,12 @@ async fn handle_message(inner: Arc<Inner>, peer_id: String, message: Msg) -> Res
             port,
             host_name,
         } => {
+            // An invitation identifies this peer as the host even when the room
+            // is not publicly discoverable. Joining it can therefore reuse the
+            // friend connection instead of opening a second relay session.
+            if let Some(peer) = inner.peers.write().get_mut(&peer_id) {
+                peer.room_code = Some(code.clone());
+            }
             inner.add_activity(
                 "room",
                 &format!("Invitation to {room_name}"),
@@ -1589,9 +1673,32 @@ async fn presence_loop(inner: Arc<Inner>) {
             .filter(|friend| !friend.blocked && friend.peer_id != me && friend.peer_id < me)
             .map(|friend| friend.peer_id.clone())
             .collect();
-        next_attempt.retain(|id, _| friends.iter().any(|friend| friend == id));
-        retry_after.retain(|id, _| friends.iter().any(|friend| friend == id));
-        for peer_id in friends {
+        let known_friends: std::collections::HashSet<String> = inner
+            .friends
+            .read()
+            .iter()
+            .map(|friend| friend.peer_id.clone())
+            .collect();
+        // A pending request must dial even when this device has the higher ID:
+        // the other side does not know this device yet, so it would never dial.
+        let pending: Vec<String> = inner
+            .pending_friend_requests
+            .read()
+            .iter()
+            .map(|entry| entry.peer_id.clone())
+            .filter(|peer_id| {
+                peer_id != &me && !known_friends.contains(peer_id) && !paused.contains(peer_id)
+            })
+            .collect();
+        let mut targets = friends;
+        for peer_id in pending {
+            if !targets.contains(&peer_id) {
+                targets.push(peer_id);
+            }
+        }
+        next_attempt.retain(|id, _| targets.iter().any(|target| target == id));
+        retry_after.retain(|id, _| targets.iter().any(|target| target == id));
+        for peer_id in targets {
             if paused.contains(&peer_id) {
                 continue;
             }

@@ -14,5 +14,11 @@
 /main.js
   Cache-Control: public, max-age=3600
 
+/connect.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/connect.js
+  Cache-Control: public, max-age=3600
+
 /styles.css
   Cache-Control: public, max-age=3600

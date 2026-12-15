@@ -86,6 +86,7 @@ export function emptySnapshot(): AppSnapshot {
   return {
     version: APP_VERSION,
     identity: { peerId: "", publicKey: "", createdAt: new Date().toISOString() },
+    friendLink: "",
     settings: defaultSettings(),
     network: {
       discoveryEnabled: true,
@@ -125,6 +126,7 @@ export function emptySnapshot(): AppSnapshot {
     },
     activeRoomId: null,
     pendingInvites: [],
+    outgoingFriendRequests: [],
     joinRequests: [],
   };
 }

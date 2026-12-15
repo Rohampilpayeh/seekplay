@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import {
   Check,
   Clapperboard,
+  Clock,
   Copy,
   MoreHorizontal,
   Search,
@@ -69,6 +70,9 @@ export function FriendsPage() {
   );
   const blocked = snapshot.friends.filter((friend) => friend.blocked);
   const active = friends.filter((friend) => !friend.blocked);
+  const outgoing = snapshot.outgoingFriendRequests.filter(
+    (request) => !snapshot.friends.some((friend) => friend.peerId === request.peerId),
+  );
   const nearby = snapshot.peers
     .filter(
       (peer) =>
@@ -116,6 +120,32 @@ export function FriendsPage() {
     }
   };
 
+  const copyLink = async () => {
+    if (!snapshot.friendLink) return;
+    try {
+      await navigator.clipboard.writeText(snapshot.friendLink);
+      toast.success("Friend link copied", {
+        description: "Send it in any chat. They can open it or paste it into Add friend.",
+      });
+    } catch {
+      toast.error("Could not copy your friend link");
+    }
+  };
+
+  const cancelRequest = async (peerId: string) => {
+    setBusy(peerId);
+    try {
+      apply(await api.cancelFriendRequest(peerId));
+      toast.success("Friend request cancelled");
+    } catch (error) {
+      toast.error("Request could not be cancelled", {
+        description: error instanceof Error ? error.message : undefined,
+      });
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const respondRequest = async (requestId: string, accept: boolean) => {
     setBusy(requestId);
     try {
@@ -149,7 +179,7 @@ export function FriendsPage() {
     <PageContainer>
       <PageHeader
         title="Friends"
-        description="Share IDs to connect from any network, or add someone nearby."
+        description="Share a friend link to connect from any network, or add someone nearby."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="secondary" size="sm" onClick={() => navigate("/discover")}>
@@ -163,19 +193,27 @@ export function FriendsPage() {
 
       <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border/70 bg-card px-3 py-2.5">
         <div className="min-w-0 flex-1 basis-48">
-          <p className="text-xs font-medium">Your friend ID</p>
-          <code className="block truncate font-mono text-2xs text-muted-foreground" title={snapshot.identity.peerId}>
-            {snapshot.identity.peerId || "Initializing…"}
+          <p className="text-xs font-medium">Your friend link</p>
+          <code className="block truncate font-mono text-2xs text-muted-foreground" title={snapshot.friendLink}>
+            {snapshot.friendLink || "Initializing…"}
           </code>
         </div>
         <Button
           variant="secondary"
           size="sm"
+          onClick={() => void copyLink()}
+          disabled={!snapshot.friendLink}
+        >
+          <Copy />
+          Copy friend link
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={() => void copyId()}
           disabled={!snapshot.identity.peerId}
         >
-          <Copy />
-          Copy your ID
+          Copy ID
         </Button>
       </div>
 
@@ -273,6 +311,48 @@ export function FriendsPage() {
         </section>
       ) : null}
 
+      {outgoing.length > 0 ? (
+        <section className="mb-5 overflow-hidden rounded-xl border border-border/80 bg-card">
+          <div className="flex items-center gap-2 border-b border-border/60 px-4 py-2.5">
+            <Clock className="size-3.5 text-muted-foreground" />
+            <p className="text-xs font-medium">Sent requests</p>
+            <Badge variant="outline">{outgoing.length}</Badge>
+          </div>
+          {outgoing.map((request) => {
+            const peer = peerById.get(request.peerId);
+            const name = peer?.username || request.username || "A friend";
+            return (
+              <div key={request.peerId} className="flex items-center gap-3 px-4 py-3">
+                <Avatar
+                  name={name}
+                  color={peer?.avatarColor ?? "#5B91A3"}
+                  src={peer?.avatarData}
+                  size="md"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-medium">{name}</p>
+                  <p className="text-2xs text-muted-foreground">
+                    Waiting for them to accept · sent {formatRelativeTime(request.at)}
+                  </p>
+                  <p className="text-2xs text-muted-foreground">
+                    If they were offline, SeekPlay keeps trying when they come online.
+                  </p>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => void cancelRequest(request.peerId)}
+                  loading={busy === request.peerId}
+                  disabled={busy === request.peerId}
+                >
+                  Cancel
+                </Button>
+              </div>
+            );
+          })}
+        </section>
+      ) : null}
+
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold">Your friends</h2>
         <div className="relative w-full sm:w-64">
@@ -293,7 +373,7 @@ export function FriendsPage() {
           title={snapshot.friends.length === 0 ? "No friends yet" : "No matches"}
           description={
             snapshot.friends.length === 0
-              ? "Paste a friend ID to connect from any network, or find someone on your Wi-Fi."
+              ? "Paste a friend link or ID to connect from any network, or find someone on your Wi-Fi."
               : "Try a different name."
           }
           action={snapshot.friends.length === 0 ? <AddFriendByIdButton size="sm" /> : undefined}

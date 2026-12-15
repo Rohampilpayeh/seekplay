@@ -40,6 +40,20 @@ function nextMessage(socket, timeout = 5000) {
   });
 }
 
+function nextClose(socket, timeout = 5000) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("timed out waiting for close")), timeout);
+    socket.addEventListener(
+      "close",
+      (event) => {
+        clearTimeout(timer);
+        resolve(event);
+      },
+      { once: true },
+    );
+  });
+}
+
 async function waitForRelay() {
   for (let attempt = 0; attempt < 90; attempt += 1) {
     try {
@@ -58,12 +72,14 @@ async function main() {
 
   const control = await open(wsUrl({ room: ROOM, role: "control", key: "local-test-key" }));
 
+  // The control notice can arrive before the guest's open event resolves.
+  const noticePromise = nextMessage(control);
   const guest = await open(wsUrl({ room: ROOM, role: "guest", token: "" }));
   // SeekPlay's guest writes its handshake as soon as the socket opens, before
   // the host's data socket exists. This is the race the relay must survive.
   guest.send(new Uint8Array([1, 2, 3, 4]));
 
-  const notice = JSON.parse(await nextMessage(control));
+  const notice = JSON.parse(await noticePromise);
   if (notice.type !== "guest" || !notice.slot) {
     throw new Error(`unexpected control notice: ${JSON.stringify(notice)}`);
   }
@@ -84,10 +100,44 @@ async function main() {
     throw new Error(`unexpected status: ${JSON.stringify(status)}`);
   }
 
+  // Reconnecting control must not replay a guest who already has a host.
+  const replacementControl = await open(
+    wsUrl({ room: ROOM, role: "control", key: "local-test-key" }),
+  );
+  const replayed = await nextMessage(replacementControl, 300).then(
+    () => true,
+    () => false,
+  );
+  if (replayed) throw new Error("paired guest was replayed to replacement control");
+
+  // Even if a client retries the slot explicitly, a duplicate host must not
+  // replace the live pair or disconnect the guest when it closes.
+  let guestClosed = false;
+  guest.addEventListener("close", () => {
+    guestClosed = true;
+  });
+  const duplicate = await open(
+    wsUrl({ room: ROOM, role: "host", slot: notice.slot, token: "" }),
+  );
+  const duplicateClose = nextClose(duplicate);
+  const duplicateError = JSON.parse(await nextMessage(duplicate));
+  if (duplicateError.reason !== "slot_in_use") {
+    throw new Error(`unexpected duplicate-host response: ${JSON.stringify(duplicateError)}`);
+  }
+  if ((await duplicateClose).code !== 4009) {
+    throw new Error("duplicate host did not close with slot_in_use");
+  }
+  host.send(new Uint8Array([6, 5, 4]));
+  const stillConnected = new Uint8Array(await nextMessage(guest));
+  if (guestClosed || stillConnected.join(",") !== "6,5,4") {
+    throw new Error("duplicate host attachment disconnected the guest");
+  }
+
   host.close();
   guest.close();
   control.close();
-  console.log(`relay ok: ${ROOM}`);
+  replacementControl.close();
+  console.log(`relay ok, including duplicate-host protection: ${ROOM}`);
 }
 
 main().catch((error) => {

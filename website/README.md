@@ -8,6 +8,8 @@ library. It is plain HTML, CSS and a small script that resolves the latest GitHu
 | File | Purpose |
 | --- | --- |
 | `index.html` | Home page with release highlights and download links. |
+| `connect.html` | Friend-link landing page. Shows the ID from `?peer=` with copy buttons and add steps. |
+| `connect.js` | Reads the peer ID from a friend link and powers the copy buttons. |
 | `styles.css` | Layout and theme, including dark mode and reduced-motion support. |
 | `main.js` | Mobile nav and latest-release lookup. Content is never hidden behind scroll animations. |
 | `llms.txt` | Concise project facts for AI agents and answer engines. |

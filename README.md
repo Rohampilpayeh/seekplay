@@ -48,14 +48,14 @@ Each release also publishes SHA-256 checksums. To verify a download:
 
 **Windows (PowerShell):**
 ```powershell
-Get-FileHash .\SeekPlay_1.2.3_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\SeekPlay_1.2.4_x64-setup.exe -Algorithm SHA256
 ```
 
 **Linux:**
 ```bash
-sha256sum SeekPlay_1.2.3_amd64.AppImage
+sha256sum SeekPlay_1.2.4_amd64.AppImage
 # or
-sha256sum SeekPlay_1.2.3_amd64.deb
+sha256sum SeekPlay_1.2.4_amd64.deb
 ```
 
 Compare the result with the matching line in the release's `SHA256SUMS.txt` before running the
@@ -71,10 +71,13 @@ installer.
   peers and forwards the same encrypted frames used on the LAN, so it cannot read chats, files,
   room state or media. A self-hosted relay is supported, and invite links carry the host's relay
   URL.
-- **Friends across the internet by ID.** Every install keeps a presence entry on the relay, so a
-  friend ID (`peer_…`) works from any network with no room code, port forwarding or VPN. Accepted
-  friends reconnect through the relay automatically and show as online for invitations. A direct
-  address that stops answering also falls back to the relay.
+- **Friends across the internet by ID or link.** Every install keeps a presence entry on the relay, so
+  a friend ID (`peer_…`) or a shareable friend link works from any network with no room code, port
+  forwarding or VPN. A link opens a small page with the ID and copy buttons, and the same link can be
+  pasted straight into SeekPlay. Requests are queued and retried until the other device answers, so
+  adding someone who is offline still works, and two people who add each other become friends
+  immediately. Accepted friends reconnect through the relay automatically and show as online for
+  invitations. A direct address that stops answering also falls back to the relay.
 - **Rooms.** Multi-step room creation (name, description, capacity, password, visibility,
   playback mode, permissions), unique room IDs, human room codes, invite tokens, invite links and
   QR codes. A room code alone never authenticates; private rooms require the invite token and
@@ -297,7 +300,8 @@ Application data is stored in the Tauri app-data directory:
 Contents:
 
 - `identity.json` — private identity material. Protect this file.
-- `settings.json`, `library.json`, `friends.json`, `activity.json`
+- `settings.json`, `library.json`, `friends.json`, `activity.json`,
+  `pending_friend_requests.json`
 - `profile/` — imported profile avatar
 - `chat/<room>.json` — room chat history
 - `chat/attachments/` — pasted images and cached files

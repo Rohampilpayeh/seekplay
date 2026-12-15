@@ -377,6 +377,7 @@ export interface Diagnostics {
 export interface AppSnapshot {
   version: string;
   identity: Identity;
+  friendLink: string;
   settings: AppSettings;
   network: NetworkStatus;
   peers: Peer[];
@@ -388,7 +389,16 @@ export interface AppSnapshot {
   diagnostics: Diagnostics;
   activeRoomId: string | null;
   pendingInvites: FriendRequest[];
+  outgoingFriendRequests: PendingFriendRequest[];
   joinRequests: JoinRequest[];
+}
+
+export interface PendingFriendRequest {
+  peerId: string;
+  requestId: string;
+  username: string;
+  deviceName: string;
+  at: string;
 }
 
 export interface JoinRequest {

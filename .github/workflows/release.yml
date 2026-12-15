@@ -51,11 +51,13 @@ jobs:
             Download the `.exe` installer below for Windows 10/11 x64. FFmpeg and FFprobe are
             included; no separate media-tool installation is required.
 
-            **What's new in 1.2.2:** friends can be added from any network by peer ID, with no room
-            code, port forwarding or shared LAN. Accepted friends are dialled through the encrypted
-            relay and appear online for invitations, and a saved address that stops answering falls
-            back to the relay. Version 1.2.1 fixed the version label in Settings, and 1.2.0 added
-            watch-live / Download film plus the room-drop fix. See `CHANGELOG.md` for the full list.
+            **What's new in 1.2.4:** shareable friend links, and friend requests that are queued
+            and delivered when the other device comes online, including after a restart. Two people
+            who add each other become friends immediately. This release also fixes a relay race
+            that could drop a guest during room approval, reuses the existing friend channel when
+            joining a friend's room, and fixes a freeze when a request was accepted. Version 1.2.3
+            added the room creation wizard and Linux UI fixes. See `CHANGELOG.md` for the full
+            list.
 
             The signed updater manifest (`latest.json`) and signature are published alongside the
             installer. SeekPlay 1.1.0 and later can check Settings → Updates and install new signed
@@ -143,11 +145,13 @@ jobs:
             Download the AppImage or `.deb` package below for Linux x64. FFmpeg and FFprobe are
             included; no separate media-tool installation is required.
 
-            **What's new in 1.2.2:** friends can be added from any network by peer ID, with no room
-            code, port forwarding or shared LAN. Accepted friends are dialled through the encrypted
-            relay and appear online for invitations, and a saved address that stops answering falls
-            back to the relay. Version 1.2.1 fixed the version label in Settings, and 1.2.0 added
-            watch-live / Download film plus the room-drop fix. See `CHANGELOG.md` for the full list.
+            **What's new in 1.2.4:** shareable friend links, and friend requests that are queued
+            and delivered when the other device comes online, including after a restart. Two people
+            who add each other become friends immediately. This release also fixes a relay race
+            that could drop a guest during room approval, reuses the existing friend channel when
+            joining a friend's room, and fixes a freeze when a request was accepted. Version 1.2.3
+            added the room creation wizard and Linux UI fixes. See `CHANGELOG.md` for the full
+            list.
 
             The signed updater manifest (`latest.json`) and signature are published alongside the
             packages. SeekPlay 1.1.0 and later can check Settings → Updates and install new signed

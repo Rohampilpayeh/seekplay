@@ -3,6 +3,30 @@
 All notable changes to SeekPlay are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
 
+## [1.2.4] - 2026-12-15
+
+### Added
+
+- **Shareable friend links.** The Friends page and add-friend dialog now copy a link such as
+  `https://seekplay.nxxgfwcycvvioyn07.workers.dev/connect?peer=peer_…`. The link opens a short
+  page with the ID and copy buttons, and the whole link can also be pasted directly into SeekPlay.
+- **Friend requests survive being offline.** Outgoing requests are saved and retried until the
+  other device answers, including after an app restart. The Friends page shows sent requests with
+  a cancel action.
+- **Mutual requests connect immediately.** If both people add each other before either accepts,
+  SeekPlay accepts the friendship instead of showing two crossed requests.
+
+### Fixed
+
+- **Peer-ID connections replacing each other.** The relay now rejects a duplicate host attachment
+  instead of replacing the live one, which was disconnecting the guest during approval.
+- **Joining a friend's room no longer replaces the friend connection.** A room join reuses the
+  authenticated friend channel, and room codes are broadcast over it so a bare code also reuses
+  the connection.
+- **Accepting a friend request could freeze the app.** The response handler kept a read lock on
+  the peer list while updating it, which deadlocked the network tasks. The full two-device repro
+  now covers this path end to end.
+
 ## [1.2.3] - 2026-12-13
 
 ### Added

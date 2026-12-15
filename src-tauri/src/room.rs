@@ -306,6 +306,9 @@ pub fn create_room(inner: &Arc<Inner>, config: RoomConfig) -> Result<CreateRoomR
         ),
     );
     inner.emit_state();
+    // Friends who are already connected do not repeat the handshake when a room
+    // is created. Tell them the code so a later join can reuse this peer channel.
+    net::broadcast_profile(inner);
     if !relay_base.trim().is_empty() {
         crate::relay::start_host(inner, &room_id, &invite.code, &invite.token, &relay_base);
     }
@@ -697,50 +700,56 @@ pub async fn join_room(inner: Arc<Inner>, input: JoinRoomInput) -> Result<JoinRo
     let mut host_port = parsed.port;
     let mut host_peer = None;
 
-    if host_address.is_empty() {
-        let candidate = inner
-            .peers
-            .read()
-            .values()
-            .find(|peer| {
-                peer.room_code
-                    .as_deref()
-                    .map(|value| normalize_code(value) == code)
-                    .unwrap_or(false)
-            })
-            .cloned();
-        if let Some(candidate) = candidate {
-            if !inner.connections.read().contains_key(&candidate.id) {
-                net::connect_peer(inner.clone(), &candidate.id).await?;
-            }
+    let candidate = inner
+        .peers
+        .read()
+        .values()
+        .find(|peer| {
+            peer.room_code
+                .as_deref()
+                .map(|value| normalize_code(value) == code)
+                .unwrap_or(false)
+        })
+        .cloned();
+    if let Some(candidate) = candidate {
+        if inner.connections.read().contains_key(&candidate.id) {
+            // A friend reached by peer ID already has an authenticated, encrypted
+            // channel. Join over it instead of opening another relay socket and
+            // replacing the connection while the host is answering the request.
+            host_peer = Some(candidate.id);
+        } else if host_address.is_empty() {
+            net::connect_peer(inner.clone(), &candidate.id).await?;
             host_address = candidate.address.clone();
             host_port = candidate.port;
             host_peer = Some(candidate.id);
         }
     }
 
-    let peer_id = if host_address.is_empty() || host_port == 0 {
-        // The room code was not found on the local network, so use the relay.
+    let peer_id = if let Some(peer_id) = host_peer
+        .as_ref()
+        .filter(|peer_id| inner.connections.read().contains_key(*peer_id))
+    {
+        peer_id.clone()
+    } else if host_address.is_empty() || host_port == 0 {
+        // The room code was not found on a connected peer or the local network,
+        // so use the room's relay entry.
         crate::relay::join(&inner, &code, parsed.token.as_deref(), &relay_base).await?
     } else {
         if host_address == net::primary_address() && host_port == inner.network.read().listen_port {
             return Err("You are already hosting this room on this device".into());
         }
-        match host_peer {
-            Some(peer_id) => peer_id,
-            None => match net::connect_addr(inner.clone(), &host_address, host_port, None).await {
-                Ok(peer_id) => peer_id,
-                Err(direct_error) => {
-                    if relay_base.trim().is_empty() {
-                        return Err(direct_error);
-                    }
-                    crate::relay::join(&inner, &code, parsed.token.as_deref(), &relay_base)
-                        .await
-                        .map_err(|relay_error| {
-                            format!("{direct_error} The relay also failed: {relay_error}")
-                        })?
+        match net::connect_addr(inner.clone(), &host_address, host_port, None).await {
+            Ok(peer_id) => peer_id,
+            Err(direct_error) => {
+                if relay_base.trim().is_empty() {
+                    return Err(direct_error);
                 }
-            },
+                crate::relay::join(&inner, &code, parsed.token.as_deref(), &relay_base)
+                    .await
+                    .map_err(|relay_error| {
+                        format!("{direct_error} The relay also failed: {relay_error}")
+                    })?
+            }
         }
     };
 
@@ -955,6 +964,7 @@ pub fn close_room(inner: &Arc<Inner>, room_id: &str) -> Result<(), String> {
         None,
     );
     inner.emit_state();
+    net::broadcast_profile(inner);
     let refresh = inner.clone();
     tauri::async_runtime::spawn(async move {
         let _ = net::refresh_discovery(refresh).await;

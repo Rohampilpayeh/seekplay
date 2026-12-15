@@ -121,6 +121,7 @@ function seed(): AppSnapshot {
   return {
     version: "1.1.1",
     identity: { peerId: "peer_you", publicKey: "", createdAt: iso(-1000 * 60 * 60 * 24 * 30) },
+    friendLink: "https://seekplay.nxxgfwcycvvioyn07.workers.dev/connect?peer=peer_you",
     settings,
     network: {
       discoveryEnabled: true,
@@ -459,6 +460,7 @@ function seed(): AppSnapshot {
         at: iso(-1000 * 60 * 14),
       },
     ],
+    outgoingFriendRequests: [],
     joinRequests: [],
   };
 }
@@ -616,7 +618,8 @@ export function createPreviewApi() {
       return makeReply();
     },
     addFriendById: async (input: string) => {
-      const term = input.trim().toLowerCase();
+      const match = input.toLowerCase().match(/peer_[a-z0-9]{8,64}/);
+      const term = match ? match[0] : input.trim().toLowerCase();
       const peer = snapshot.peers.find(
         (item) =>
           item.id.toLowerCase() === term ||
@@ -636,6 +639,15 @@ export function createPreviewApi() {
           blocked: false,
         });
       }
+      return makeReply();
+    },
+    cancelFriendRequest: async (peerId: string) => {
+      snapshot.outgoingFriendRequests = snapshot.outgoingFriendRequests.filter(
+        (request) => request.peerId !== peerId,
+      );
+      snapshot.peers = snapshot.peers.map((peer) =>
+        peer.id === peerId ? { ...peer, requestPending: false } : peer,
+      );
       return makeReply();
     },
     removeFriend: async (peerId: string) => {
