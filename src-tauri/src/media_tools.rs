@@ -45,6 +45,8 @@ pub fn require(inner: &Inner, name: &str) -> Result<PathBuf, String> {
 pub fn hide_console(command: &mut tokio::process::Command) {
     #[cfg(windows)]
     command.creation_flags(0x0800_0000);
+    #[cfg(not(windows))]
+    let _ = command;
 }
 
 pub fn hide_console_sync(command: &mut std::process::Command) {
@@ -53,6 +55,8 @@ pub fn hide_console_sync(command: &mut std::process::Command) {
         use std::os::windows::process::CommandExt;
         command.creation_flags(0x0800_0000);
     }
+    #[cfg(not(windows))]
+    let _ = command;
 }
 
 pub fn stderr(output: &std::process::Output) -> String {
