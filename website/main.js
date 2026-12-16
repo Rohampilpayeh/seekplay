@@ -42,6 +42,8 @@ async function loadLatestRelease() {
   const download = document.querySelector("[data-release-download]");
   const notes = document.querySelector("[data-release-notes]");
 
+  if (!version && !meta && !download && !notes) return;
+
   try {
     const response = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
       headers: { Accept: "application/vnd.github+json" },

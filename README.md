@@ -35,7 +35,8 @@
 
 ## Download
 
-Project website: [**seekplay.nxxgfwcycvvioyn07.workers.dev**](https://seekplay.nxxgfwcycvvioyn07.workers.dev/).
+Project website: [**seekplay.nxxgfwcycvvioyn07.workers.dev**](https://seekplay.nxxgfwcycvvioyn07.workers.dev/) ·
+[Watch-together guide](https://seekplay.nxxgfwcycvvioyn07.workers.dev/watch-together).
 
 Download the latest release for your platform from
 [**GitHub Releases**](https://github.com/Rohampilpayeh/seekplay/releases/latest):

@@ -1,4 +1,49 @@
+# SeekPlay — https://seekplay.nxxgfwcycvvioyn07.workers.dev/
+# AI/LLM summary: https://seekplay.nxxgfwcycvvioyn07.workers.dev/llms.txt
+# Full context for assistants: https://seekplay.nxxgfwcycvvioyn07.workers.dev/llms-full.txt
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
+
 User-agent: *
+Allow: /
+
+# AI crawlers and assistants are welcome to read and cite this site.
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-Web
+Allow: /
+
+User-agent: anthropic-ai
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Perplexity-User
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+User-agent: CCBot
+Allow: /
+
+User-agent: Bytespider
 Allow: /
 
 Sitemap: https://seekplay.nxxgfwcycvvioyn07.workers.dev/sitemap.xml

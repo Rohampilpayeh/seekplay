@@ -1,11 +1,16 @@
 {
-  "name": "SeekPlay",
+  "id": "/",
+  "name": "SeekPlay — Watch together",
   "short_name": "SeekPlay",
-  "description": "Watch together. Stay connected.",
+  "description": "Free desktop app for watching videos in sync with friends over LAN or the internet.",
+  "lang": "en",
+  "dir": "ltr",
   "start_url": "/",
+  "scope": "/",
   "display": "browser",
   "background_color": "#080b10",
   "theme_color": "#080b10",
+  "categories": ["entertainment", "utilities", "multimedia"],
   "icons": [
     {
       "src": "assets/app-icon-192.png",

@@ -3,12 +3,16 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="application-name" content="SeekPlay" />
+    <meta name="apple-mobile-web-app-title" content="SeekPlay" />
+    <meta name="author" content="SeekPlay contributors" />
+    <meta name="format-detection" content="telephone=no" />
     <meta name="page-type" content="software" />
     <meta name="site-kind" content="software" />
     <title>SeekPlay — Watch videos together on Windows, Linux, and macOS</title>
     <meta
       name="description"
-      content="SeekPlay is a free desktop app for Windows, Linux, and macOS for watching videos with friends. Encrypted rooms, synchronized playback, subtitles, chat and file transfers. Internet rooms without a VPN."
+      content="Free watch-party app for Windows, Linux and macOS. Encrypted rooms, synced playback, subtitles, chat and file transfers. No VPN or account needed."
     />
     <meta
       name="keywords"
@@ -18,7 +22,29 @@
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href="https://seekplay.nxxgfwcycvvioyn07.workers.dev/" />
     <link rel="icon" type="image/png" href="assets/app-icon-96.png" />
+    <link rel="apple-touch-icon" href="assets/app-icon-192.png" />
     <link rel="manifest" href="site.webmanifest" />
+    <link rel="preconnect" href="https://api.github.com" crossorigin />
+    <link rel="dns-prefetch" href="https://api.github.com" />
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+    <link
+      rel="alternate"
+      type="text/plain"
+      href="/llms.txt"
+      title="SeekPlay summary for AI assistants"
+    />
+    <link
+      rel="alternate"
+      type="text/plain"
+      href="/llms-full.txt"
+      title="SeekPlay full context for AI assistants"
+    />
+    <link rel="alternate" hreflang="en" href="https://seekplay.nxxgfwcycvvioyn07.workers.dev/" />
+    <link
+      rel="alternate"
+      hreflang="x-default"
+      href="https://seekplay.nxxgfwcycvvioyn07.workers.dev/"
+    />
     <link
       rel="preload"
       href="assets/fonts/AtkinsonHyperlegible-Regular.woff2"
@@ -45,6 +71,7 @@
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="SeekPlay" />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:title" content="SeekPlay — Watch together. Stay connected." />
     <meta
       property="og:description"
@@ -52,6 +79,7 @@
     />
     <meta property="og:url" content="https://seekplay.nxxgfwcycvvioyn07.workers.dev/" />
     <meta property="og:image" content="https://seekplay.nxxgfwcycvvioyn07.workers.dev/assets/home.png" />
+    <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1440" />
     <meta property="og:image:height" content="828" />
     <meta property="og:image:alt" content="The SeekPlay desktop app" />
@@ -62,94 +90,146 @@
       content="Free watch-party app for Windows, Linux, and macOS. Encrypted rooms, synchronized playback, subtitles and chat."
     />
     <meta name="twitter:image" content="https://seekplay.nxxgfwcycvvioyn07.workers.dev/assets/home.png" />
+    <meta name="twitter:image:alt" content="The SeekPlay desktop app" />
 
     <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "SoftwareApplication",
-        "name": "SeekPlay",
-        "applicationCategory": "MultimediaApplication",
-        "operatingSystem": "Windows 10, Windows 11, Linux, macOS",
-        "softwareVersion": "1.2.5",
-        "description": "Local-first watch-together desktop app with encrypted rooms, synchronized playback, subtitles, chat and file transfers.",
-        "url": "https://seekplay.nxxgfwcycvvioyn07.workers.dev/",
-        "downloadUrl": "https://github.com/Rohampilpayeh/seekplay/releases/latest",
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-        "author": { "@type": "Organization", "name": "SeekPlay contributors" },
-        "sameAs": ["https://github.com/Rohampilpayeh/seekplay"],
-        "featureList": [
-          "Encrypted watch rooms over LAN and internet",
-          "Synchronized video playback with friends",
-          "SRT, VTT, ASS and SSA subtitles",
-          "Chat, reactions and verified file transfers",
-          "In-app updates from Settings"
-        ]
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://seekplay.nxxgfwcycvvioyn07.workers.dev/#organization",
+      "name": "SeekPlay",
+      "url": "https://seekplay.nxxgfwcycvvioyn07.workers.dev/",
+      "description": "Open-source, local-first watch-together software for Windows, Linux and macOS.",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://seekplay.nxxgfwcycvvioyn07.workers.dev/assets/app-icon-192.png",
+        "width": 192,
+        "height": 192
+      },
+      "sameAs": [
+        "https://github.com/Rohampilpayeh/seekplay"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://seekplay.nxxgfwcycvvioyn07.workers.dev/#website",
+      "url": "https://seekplay.nxxgfwcycvvioyn07.workers.dev/",
+      "name": "SeekPlay",
+      "description": "Free desktop app for watching videos in sync with friends over a local network or the internet.",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "https://seekplay.nxxgfwcycvvioyn07.workers.dev/#organization"
       }
-    </script>
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": [
-          {
-            "@type": "Question",
-            "name": "Is SeekPlay free?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Yes. SeekPlay is free and open source under the MIT license. There is no account, subscription or analytics."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Can SeekPlay connect people on different networks?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Yes. Since version 1.1.0, room codes work across the internet. If a room is not found on the local network, SeekPlay connects through a small Cloudflare relay, so no VPN or port forwarding is needed."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Does everyone need a copy of the video?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "No. Since version 1.2.0, a guest without the file can watch the host's copy live on the watch screen, or use Download film to save it. The bytes travel over the encrypted room connection, on LAN or across the internet. If you already have the file, SeekPlay uses your local copy."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Does SeekPlay upload my videos?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "No. Media stays on your device and is served locally. The relay only forwards the encrypted peer stream and cannot read chats, files, room state or media."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "How do I update SeekPlay?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Open Settings → Updates → Check for updates. SeekPlay verifies the signed release, shows the release notes, downloads it and offers Restart and install."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Which platforms does SeekPlay support?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "SeekPlay provides a Windows 10 and Windows 11 x64 installer, Linux AppImage and .deb packages, and can be built from source for macOS. FFmpeg and FFprobe are bundled."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "How do friends join a watch party?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Create a room, then share the invitation link or room code. Private rooms also require the invite token; public rooms require host approval and/or a password."
-            }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://seekplay.nxxgfwcycvvioyn07.workers.dev/#app",
+      "name": "SeekPlay",
+      "applicationCategory": "MultimediaApplication",
+      "applicationSubCategory": "Watch party",
+      "operatingSystem": "Windows 10, Windows 11, Linux, macOS",
+      "softwareVersion": "1.2.5",
+      "description": "Local-first watch-together desktop app with encrypted rooms, synchronized playback, subtitles, chat and file transfers.",
+      "url": "https://seekplay.nxxgfwcycvvioyn07.workers.dev/",
+      "downloadUrl": "https://github.com/Rohampilpayeh/seekplay/releases/latest",
+      "installUrl": "https://github.com/Rohampilpayeh/seekplay/releases/latest",
+      "softwareHelp": "https://seekplay.nxxgfwcycvvioyn07.workers.dev/watch-together",
+      "releaseNotes": "https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.2.5",
+      "screenshot": "https://seekplay.nxxgfwcycvvioyn07.workers.dev/assets/home.webp",
+      "isAccessibleForFree": true,
+      "license": "https://github.com/Rohampilpayeh/seekplay/blob/main/LICENSE",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD",
+        "availability": "https://schema.org/InStock"
+      },
+      "author": {
+        "@id": "https://seekplay.nxxgfwcycvvioyn07.workers.dev/#organization"
+      },
+      "publisher": {
+        "@id": "https://seekplay.nxxgfwcycvvioyn07.workers.dev/#organization"
+      },
+      "sameAs": [
+        "https://github.com/Rohampilpayeh/seekplay"
+      ],
+      "featureList": [
+        "Encrypted watch rooms over LAN and internet",
+        "Synchronized video playback with friends",
+        "SRT, VTT, ASS and SSA subtitles",
+        "Chat, reactions and verified file transfers",
+        "In-app updates from Settings"
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://seekplay.nxxgfwcycvvioyn07.workers.dev/#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is SeekPlay free?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. SeekPlay is free and open source under the MIT license. There is no account, subscription or ad tracking."
           }
-        ]
-      }
+        },
+        {
+          "@type": "Question",
+          "name": "Can SeekPlay connect people on different networks?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Since version 1.1.0, room codes work across the internet. If a room is not found on the local network, SeekPlay connects through a small Cloudflare relay, so no VPN or port forwarding is needed."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does everyone need a copy of the video?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Since version 1.2.0, a guest without the file can watch the host's copy live on the watch screen, or use Download film to save it. The bytes travel over the encrypted room connection, on LAN or across the internet. If you already have the file, SeekPlay uses your local copy."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does SeekPlay upload my videos?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Media stays on your device and is served locally. The relay only forwards the encrypted peer stream and cannot read chats, files, room state or media."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I update SeekPlay?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Open Settings > Updates > Check for updates. SeekPlay verifies the signed release, shows the release notes, downloads it and offers Restart and install."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which platforms does SeekPlay support?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "SeekPlay provides a Windows 10 and Windows 11 x64 installer, Linux AppImage and .deb packages, and can be built from source for macOS. FFmpeg and FFprobe are bundled."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do friends join a watch party?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Create a room, then share the invitation link or room code. Private rooms also require the invite token; public rooms require host approval and/or a password."
+          }
+        }
+      ]
+    }
+  ]
+}
     </script>
+    <script src="/analytics-config.js"></script>
+    <script src="/analytics.js" defer></script>
     <script src="main.js" defer></script>
   </head>
   <body>
@@ -257,7 +337,7 @@
               </svg>
               <div>
                 <strong>Zero accounts, zero cloud</strong>
-                <span>No sign-up, no analytics, and your files stay on your disk.</span>
+                <span>No sign-up, no ad tracking, and your files stay on your disk.</span>
               </div>
             </li>
           </ul>
@@ -577,7 +657,7 @@
               </summary>
               <p>
                 Yes. SeekPlay is free and open source under the MIT license. There is no account,
-                subscription, or analytics.
+                subscription, or ad tracking.
               </p>
             </details>
             <details>
@@ -683,10 +763,12 @@
           <span class="footer-small">© <span data-year>2026</span> SeekPlay contributors</span>
         </div>
         <nav class="footer-links" aria-label="Footer">
+          <a href="/watch-together">Guide</a>
           <a href="https://github.com/Rohampilpayeh/seekplay">GitHub</a>
           <a href="https://github.com/Rohampilpayeh/seekplay/releases">Releases</a>
           <a href="https://github.com/Rohampilpayeh/seekplay/blob/main/CHANGELOG.md">Changelog</a>
           <a href="https://github.com/Rohampilpayeh/seekplay/blob/main/SECURITY.md">Security</a>
+          <a href="/privacy">Privacy</a>
           <a href="https://github.com/Rohampilpayeh/seekplay/issues">Issues</a>
         </nav>
       </div>

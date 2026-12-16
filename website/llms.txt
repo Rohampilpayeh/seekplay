@@ -3,6 +3,8 @@
 > SeekPlay is a free, open-source desktop application for watching videos with friends. It supports
 > encrypted watch rooms over a local network and, since version 1.1.0, across the internet through
 > a small Cloudflare relay. It is not a streaming service and does not host video content.
+>
+> Full context for assistants: https://seekplay.nxxgfwcycvvioyn07.workers.dev/llms-full.txt
 
 ## Current release
 
@@ -90,6 +92,8 @@
 ## Source and documentation
 
 - Website: https://seekplay.nxxgfwcycvvioyn07.workers.dev/
+- Watch-together guide: https://seekplay.nxxgfwcycvvioyn07.workers.dev/watch-together
+- Privacy policy: https://seekplay.nxxgfwcycvvioyn07.workers.dev/privacy
 - Source code: https://github.com/Rohampilpayeh/seekplay
 - Changelog: https://github.com/Rohampilpayeh/seekplay/blob/main/CHANGELOG.md
 - Security policy: https://github.com/Rohampilpayeh/seekplay/blob/main/SECURITY.md
@@ -99,7 +103,9 @@
 
 ## Privacy and security model
 
-- No account is required. There is no telemetry, analytics or AI processing.
+- No account is required. The desktop app sends no telemetry and does no AI processing. The website
+  uses cookie-free Cloudflare Web Analytics and loads Google Analytics only after explicit consent.
+  See https://seekplay.nxxgfwcycvvioyn07.workers.dev/privacy.
 - Peers authenticate with Ed25519 identities and encrypted sessions (X25519, HKDF-SHA256,
   ChaCha20-Poly1305).
 - Media stays on the user's device and is served over loopback HTTP with a per-run token.
