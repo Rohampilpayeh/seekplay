@@ -61,8 +61,7 @@ pub fn run() {
         .into_iter()
         .find(|dir| std::path::Path::new(dir).is_dir());
         if let Some(dir) = host_gst {
-            if std::env::var_os("APPDIR").is_some()
-                && std::env::var_os("GST_PLUGIN_PATH").is_none()
+            if std::env::var_os("APPDIR").is_some() && std::env::var_os("GST_PLUGIN_PATH").is_none()
             {
                 std::env::set_var("GST_PLUGIN_PATH", dir);
             }
