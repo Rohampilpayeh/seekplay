@@ -500,6 +500,11 @@ h3 {
   text-transform: uppercase;
 }
 
+.section-note {
+  margin: 24px 0 0;
+  color: var(--text-muted);
+}
+
 .section-sub {
   max-width: 54ch;
   margin-top: 10px;
