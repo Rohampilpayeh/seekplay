@@ -110,7 +110,9 @@
   loadCloudflare();
 
   if (!ga4Id) return;
-  if (navigator.doNotTrack === "1" || window.doNotTrack === "1") return;
+  if (navigator.doNotTrack === "1" || window.doNotTrack === "1" || navigator.globalPrivacyControl) {
+    return;
+  }
 
   var consent = readConsent();
   if (consent === "granted") {
