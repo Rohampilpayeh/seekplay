@@ -3,6 +3,20 @@
 All notable changes to SeekPlay are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
 
+## [1.2.6] - 2026-12-16
+
+### Fixed
+
+- **Relayed rooms no longer drop after one missed heartbeat reply.** Connection liveness now uses
+  the most recent valid pong, so an isolated lost reply no longer causes a disconnect 15 seconds
+  later while later replies are still arriving. Ping replies, timeouts and metrics are scoped to
+  the active socket so an older connection cannot tear down or keep alive its replacement.
+- **Queued friend requests complete after reconnecting.** Their request IDs now survive transient
+  transport failures, allowing the response to be accepted instead of redelivering the request on
+  every connection.
+- **Relay sockets close cleanly.** The Cloudflare relay now acknowledges WebSocket close frames,
+  avoiding reset-without-close errors during normal disconnects.
+
 ## [1.2.5] - 2026-12-16
 
 ### Fixed

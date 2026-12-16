@@ -133,11 +133,14 @@ async function main() {
     throw new Error("duplicate host attachment disconnected the guest");
   }
 
-  host.close();
-  guest.close();
+  const guestClose = nextClose(guest);
+  host.close(1000, "test complete");
+  if (!(await guestClose).wasClean) {
+    throw new Error("relay did not complete the guest closing handshake");
+  }
   control.close();
   replacementControl.close();
-  console.log(`relay ok, including duplicate-host protection: ${ROOM}`);
+  console.log(`relay ok, including duplicate-host and clean-close protection: ${ROOM}`);
 }
 
 main().catch((error) => {

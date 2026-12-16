@@ -202,6 +202,9 @@ export class RelayRoom {
         safeClose(partner, 1001, "peer disconnected");
       }
     }
+    // Hibernatable WebSockets need an explicit reciprocal close. Echoing an
+    // abnormal code such as 1006 is invalid, so acknowledge without a code.
+    safeClose(ws);
   }
 
   async webSocketError(ws, error) {
@@ -238,7 +241,11 @@ function json(value, status = 200) {
 
 function safeClose(ws, code, reason) {
   try {
-    ws.close(code, reason);
+    if (code === undefined) {
+      ws.close();
+    } else {
+      ws.close(code, reason);
+    }
   } catch {
     // The socket is already closing.
   }

@@ -1,6 +1,6 @@
 [package]
 name = "seekplay"
-version = "1.2.5"
+version = "1.2.6"
 description = "Watch together. Stay connected."
 authors = ["SeekPlay contributors"]
 license = "MIT"

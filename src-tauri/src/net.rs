@@ -27,6 +27,7 @@ pub struct PeerStats {
     pub last_rtt: Option<f64>,
     pub jitter: Option<f64>,
     pub loss_percent: Option<f64>,
+    pub last_pong: Option<Instant>,
 }
 
 impl PeerStats {
@@ -53,6 +54,12 @@ impl PeerStats {
     }
 
     pub fn is_unresponsive(&self, max_age: Duration) -> bool {
+        // Liveness is based on the most recent valid response, not on whether
+        // every individual ping was answered. A single lost pong must not kill
+        // a connection whose later pongs are still arriving normally.
+        if let Some(last_pong) = self.last_pong {
+            return last_pong.elapsed() > max_age;
+        }
         self.sent
             .iter()
             .any(|(nonce, sent_at)| !self.received.contains(nonce) && sent_at.elapsed() > max_age)
@@ -63,6 +70,7 @@ impl PeerStats {
             return;
         };
         let rtt = sent_at.elapsed().as_secs_f64() * 1000.0;
+        self.last_pong = Some(Instant::now());
         self.received.insert(nonce);
         if let Some(previous) = self.last_rtt {
             let delta = (rtt - previous).abs();
@@ -658,8 +666,13 @@ where
         loop {
             match protocol::read_msg(&mut reader, &mut cipher).await {
                 Ok(message) => {
-                    if let Err(error) =
-                        handle_message(reader_inner.clone(), peer_id.clone(), message).await
+                    if let Err(error) = handle_message(
+                        reader_inner.clone(),
+                        peer_id.clone(),
+                        connection_id.clone(),
+                        message,
+                    )
+                    .await
                     {
                         reader_inner.log(
                             "warn",
@@ -911,7 +924,9 @@ fn disconnect_connection(inner: Arc<Inner>, peer_id: &str, connection_id: &str) 
         );
         return;
     }
-    inner.outgoing_requests.write().remove(peer_id);
+    // Keep the request ID while its persisted friend request is still queued.
+    // The response may arrive on the next socket; removing it here makes that
+    // response look unsolicited and causes endless redelivery.
     inner.peer_stats.lock().remove(peer_id);
     let (was_relay, is_friend, is_manual, is_lower_id) = {
         let me = inner.identity.read().model.peer_id.clone();
@@ -1079,6 +1094,25 @@ pub async fn send_to(inner: &Arc<Inner>, peer_id: &str, message: Msg) -> bool {
     }
 }
 
+async fn send_to_connection(
+    inner: &Arc<Inner>,
+    peer_id: &str,
+    connection_id: &str,
+    message: Msg,
+) -> bool {
+    let sender = inner
+        .connections
+        .read()
+        .get(peer_id)
+        .filter(|connection| connection.id == connection_id)
+        .map(|connection| connection.tx.clone());
+    if let Some(sender) = sender {
+        sender.send(message).is_ok()
+    } else {
+        false
+    }
+}
+
 pub fn send_to_sync(inner: &Arc<Inner>, peer_id: &str, message: Msg) -> bool {
     let sender = inner
         .connections
@@ -1144,13 +1178,29 @@ pub fn broadcast_room(inner: &Arc<Inner>, room_id: &str, message: Msg) {
     }
 }
 
-async fn handle_message(inner: Arc<Inner>, peer_id: String, message: Msg) -> Result<(), String> {
+async fn handle_message(
+    inner: Arc<Inner>,
+    peer_id: String,
+    connection_id: String,
+    message: Msg,
+) -> Result<(), String> {
     let original = message.clone();
     match message {
         Msg::Ping { nonce, at } => {
-            send_to(&inner, &peer_id, Msg::Pong { nonce, at }).await;
+            // Answer on the socket that received the ping. A replaced socket
+            // must not produce replies through its successor.
+            send_to_connection(&inner, &peer_id, &connection_id, Msg::Pong { nonce, at }).await;
         }
         Msg::Pong { nonce, .. } => {
+            if inner
+                .connections
+                .read()
+                .get(&peer_id)
+                .map(|connection| connection.id.as_str())
+                != Some(connection_id.as_str())
+            {
+                return Ok(());
+            }
             let mut stats = inner.peer_stats.lock();
             let entry = stats.entry(peer_id.clone()).or_default();
             entry.record_pong(nonce);
@@ -1639,24 +1689,25 @@ async fn heartbeat_loop(inner: Arc<Inner>) {
         if inner.shutting_down.load(Ordering::Relaxed) {
             return;
         }
-        let peers: Vec<String> = inner.connections.read().keys().cloned().collect();
+        let peers: Vec<(String, String, TransportKind)> = inner
+            .connections
+            .read()
+            .iter()
+            .map(|(peer_id, connection)| {
+                (peer_id.clone(), connection.id.clone(), connection.transport)
+            })
+            .collect();
         if peers.is_empty() {
             continue;
         }
-        for peer_id in peers {
+        for (peer_id, connection_id, transport) in peers {
             nonce = nonce.wrapping_add(1);
             // Relay sessions can freeze for several seconds on a bad
             // international route. Do not tear a working room down for a
             // hiccup: give relayed peers a floor of 15 seconds before the
             // connection is declared dead.
-            let relayed = inner
-                .connections
-                .read()
-                .get(&peer_id)
-                .map(|connection| connection.transport == TransportKind::Relay)
-                .unwrap_or(false);
             let mut max_age_ms = interval.saturating_mul(4);
-            if relayed {
+            if transport == TransportKind::Relay {
                 max_age_ms = max_age_ms.max(15_000);
             }
             let unresponsive = {
@@ -1666,13 +1717,17 @@ async fn heartbeat_loop(inner: Arc<Inner>) {
                 entry.is_unresponsive(Duration::from_millis(max_age_ms))
             };
             if unresponsive {
-                inner.log("warn", format!("Connection to {peer_id} timed out"));
-                handle_disconnect(inner.clone(), peer_id);
+                inner.log(
+                    "warn",
+                    format!("Connection to {peer_id} timed out ({connection_id})"),
+                );
+                disconnect_connection(inner.clone(), &peer_id, &connection_id);
                 continue;
             }
-            let sent = send_to(
+            let sent = send_to_connection(
                 &inner,
                 &peer_id,
+                &connection_id,
                 Msg::Ping {
                     nonce,
                     at: chrono::Utc::now().timestamp_millis(),
@@ -1680,7 +1735,7 @@ async fn heartbeat_loop(inner: Arc<Inner>) {
             )
             .await;
             if !sent {
-                handle_disconnect(inner.clone(), peer_id);
+                disconnect_connection(inner.clone(), &peer_id, &connection_id);
                 continue;
             }
             let loss = inner
@@ -1688,9 +1743,17 @@ async fn heartbeat_loop(inner: Arc<Inner>) {
                 .lock()
                 .get(&peer_id)
                 .and_then(|stats| stats.loss_percent);
-            if let Some(peer) = inner.peers.write().get_mut(&peer_id) {
-                peer.loss_percent = loss;
-                peer.quality = quality_for(peer.rtt_ms, loss);
+            if inner
+                .connections
+                .read()
+                .get(&peer_id)
+                .map(|connection| connection.id.as_str())
+                == Some(connection_id.as_str())
+            {
+                if let Some(peer) = inner.peers.write().get_mut(&peer_id) {
+                    peer.loss_percent = loss;
+                    peer.quality = quality_for(peer.rtt_ms, loss);
+                }
             }
         }
         metrics_tick = metrics_tick.wrapping_add(1);
@@ -1953,5 +2016,28 @@ mod tests {
         assert!(!should_retry_connection(
             false, true, false, true, false, true
         ));
+    }
+
+    #[test]
+    fn heartbeat_tolerates_a_lost_pong_when_later_pongs_arrive() {
+        let mut stats = PeerStats::default();
+        stats.record_ping(1);
+        std::thread::sleep(Duration::from_millis(25));
+        stats.record_ping(2);
+        stats.record_pong(2);
+
+        assert!(!stats.is_unresponsive(Duration::from_millis(10)));
+        std::thread::sleep(Duration::from_millis(25));
+        assert!(stats.is_unresponsive(Duration::from_millis(10)));
+    }
+
+    #[test]
+    fn heartbeat_requires_a_valid_pong() {
+        let mut stats = PeerStats::default();
+        stats.record_ping(1);
+        stats.record_pong(999);
+        std::thread::sleep(Duration::from_millis(25));
+
+        assert!(stats.is_unresponsive(Duration::from_millis(10)));
     }
 }
