@@ -135,7 +135,7 @@ This section is deliberately explicit so the project is not mistaken for somethi
 
 **For users:**
 - **Windows**: Windows 10/11 (x64)
-- **Linux**: Any modern distribution with GTK3 and WebKit2GTK (AppImage includes dependencies, .deb package requires system libraries)
+- **Linux**: Any modern distribution with GTK3 and WebKit2GTK (AppImage includes dependencies, .deb package requires system libraries). For built-in video playback install the GStreamer plugins for your distro (Arch: `gst-plugins-good`, `gst-libav`, `gst-plugins-ugly`; Debian/Ubuntu: `gstreamer1.0-plugins-good`, `gstreamer1.0-libav`, `gstreamer1.0-plugins-ugly`).
 - **macOS**: Build from source
 
 **For developers:**
