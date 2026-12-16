@@ -48,23 +48,29 @@ pub fn run() {
         if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
             std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
         }
-        // The AppImage bundles GStreamer libraries but not its plugins, whose
-        // compiled-in path only matches Debian/Ubuntu. Point GStreamer at the
-        // host's plugin directory so WebKit's <video> pipeline works on Arch,
-        // Fedora and friends.
-        if std::env::var_os("GST_PLUGIN_SYSTEM_PATH_1_0").is_none()
-            && std::env::var_os("GST_PLUGIN_SYSTEM_PATH").is_none()
-        {
-            for dir in [
-                "/usr/lib/x86_64-linux-gnu/gstreamer-1.0",
-                "/usr/lib/gstreamer-1.0",
-                "/usr/lib64/gstreamer-1.0",
-            ] {
-                if std::path::Path::new(dir).is_dir() {
-                    std::env::set_var("GST_PLUGIN_SYSTEM_PATH_1_0", dir);
-                    std::env::set_var("GST_PLUGIN_SYSTEM_PATH", dir);
-                    break;
-                }
+        // The AppImage bundles GStreamer libraries but not its plugins, and
+        // its launcher overwrites GST_PLUGIN_SYSTEM_PATH* with an empty
+        // in-mount folder (leaving GST_PLUGIN_PATH alone). Point GStreamer at
+        // the host's plugin directory so WebKit's <video> pipeline works on
+        // Arch, Fedora and friends.
+        let host_gst = [
+            "/usr/lib/x86_64-linux-gnu/gstreamer-1.0",
+            "/usr/lib/gstreamer-1.0",
+            "/usr/lib64/gstreamer-1.0",
+        ]
+        .into_iter()
+        .find(|dir| std::path::Path::new(dir).is_dir());
+        if let Some(dir) = host_gst {
+            if std::env::var_os("APPDIR").is_some()
+                && std::env::var_os("GST_PLUGIN_PATH").is_none()
+            {
+                std::env::set_var("GST_PLUGIN_PATH", dir);
+            }
+            if std::env::var_os("GST_PLUGIN_SYSTEM_PATH_1_0").is_none()
+                && std::env::var_os("GST_PLUGIN_SYSTEM_PATH").is_none()
+            {
+                std::env::set_var("GST_PLUGIN_SYSTEM_PATH_1_0", dir);
+                std::env::set_var("GST_PLUGIN_SYSTEM_PATH", dir);
             }
         }
     }
