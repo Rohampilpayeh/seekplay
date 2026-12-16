@@ -846,6 +846,12 @@ where
     let (client_cipher, server_cipher) =
         crypto::complete_handshake(&server, secret, &client.nonce, &server.nonce)?;
 
+    // Manual peers start as an address-derived placeholder while disconnected.
+    // Once the real identity is known the placeholder must not linger beside
+    // the authenticated peer as a second offline entry.
+    let manual_placeholder =
+        (transport == TransportKind::Tcp).then(|| manual_peer_id(&label, fallback_port));
+
     register_connection(
         inner.clone(),
         server.peer_id.clone(),
@@ -864,9 +870,12 @@ where
     .await?;
 
     crate::commands::flush_pending_friend_requests(&inner);
-    if let Some(placeholder) = expected.filter(|id| id.starts_with("manual_")) {
+    if let Some(placeholder) = manual_placeholder {
         if placeholder != server.peer_id {
-            inner.peers.write().remove(placeholder);
+            let removed = inner.peers.write().remove(&placeholder).is_some();
+            if removed {
+                inner.emit_state();
+            }
         }
     }
     inner.log("info", format!("Connected to {}", server.username));
@@ -932,13 +941,31 @@ fn disconnect_connection(inner: Arc<Inner>, peer_id: &str, connection_id: &str) 
     // Only one side of a friendship redials: the lower peer ID. Two apps that
     // both redial at once open crossed sockets and keep replacing each other.
     // Relay sockets are re-established by the always-on presence loop.
-    let should_retry = !was_relay && (is_manual || (is_friend && is_lower_id));
-    if should_retry && !inner.shutting_down.load(Ordering::Relaxed) {
+    let paused = inner.paused_peers.read().contains(peer_id);
+    let should_retry = should_retry_connection(
+        was_relay,
+        is_manual,
+        is_friend,
+        is_lower_id,
+        paused,
+        inner.shutting_down.load(Ordering::Relaxed),
+    );
+    if should_retry {
         let retry_inner = inner.clone();
         let retry_peer = peer_id.to_string();
         tauri::async_runtime::spawn(async move {
             for attempt in 0..4u64 {
+                if retry_inner.shutting_down.load(Ordering::Relaxed)
+                    || retry_inner.paused_peers.read().contains(&retry_peer)
+                {
+                    return;
+                }
                 tokio::time::sleep(Duration::from_secs(1 << attempt)).await;
+                if retry_inner.shutting_down.load(Ordering::Relaxed)
+                    || retry_inner.paused_peers.read().contains(&retry_peer)
+                {
+                    return;
+                }
                 if retry_inner.connections.read().contains_key(&retry_peer) {
                     return;
                 }
@@ -950,15 +977,35 @@ fn disconnect_connection(inner: Arc<Inner>, peer_id: &str, connection_id: &str) 
         });
     }
 
-    schedule_room_rejoin(inner, peer_id);
+    if !paused {
+        schedule_room_rejoin(inner, peer_id);
+    }
+}
+
+fn should_retry_connection(
+    was_relay: bool,
+    is_manual: bool,
+    is_friend: bool,
+    is_lower_id: bool,
+    paused: bool,
+    shutting_down: bool,
+) -> bool {
+    !was_relay && !paused && !shutting_down && (is_manual || (is_friend && is_lower_id))
+}
+
+fn automatic_connection_allowed(inner: &Inner, peer_id: &str) -> bool {
+    !inner.shutting_down.load(Ordering::Relaxed)
+        && !inner.paused_peers.read().contains(peer_id)
+        && !inner.connections.read().contains_key(peer_id)
 }
 
 /// Rejoin a room automatically when the socket to its host goes away.
 ///
-/// Guests already hold the invitation token, so a fresh relay guest socket can
-/// restore playback and chat without the person doing anything. The attempt is
-/// skipped when the connection was closed on purpose (`Disconnect`), and it
-/// stops as soon as any connection to the host exists again.
+/// Guests keep the full private join link (token, direct address and relay)
+/// outside their public room view, so a fresh guest socket can restore playback
+/// and chat without the person doing anything. The attempt is skipped when the
+/// connection was closed on purpose (`Disconnect`), re-checked before every
+/// retry, and stops as soon as any connection to the host exists again.
 fn schedule_room_rejoin(inner: Arc<Inner>, host_id: &str) {
     if inner.shutting_down.load(Ordering::Relaxed) {
         return;
@@ -967,28 +1014,27 @@ fn schedule_room_rejoin(inner: Arc<Inner>, host_id: &str) {
         return;
     }
     let me = inner.identity.read().model.peer_id.clone();
-    let link = {
+    let room_code = {
         let rooms = inner.rooms.read();
         rooms
             .values()
             .find(|room| room.host_id == host_id && room.host_id != me)
-            .and_then(|room| {
-                room.invite
-                    .as_ref()
-                    .map(|invite| format!("seekplay://join/{}?t={}", room.code, invite.token))
-            })
+            .map(|room| room.code.clone())
     };
-    let Some(link) = link else {
+    let Some(room_code) = room_code else {
+        return;
+    };
+    let Some(link) = crate::room::join_link_for(&inner, host_id, &room_code) else {
         return;
     };
     let host = host_id.to_string();
     tauri::async_runtime::spawn(async move {
         for attempt in 0..4u64 {
-            tokio::time::sleep(Duration::from_millis(500 * (1 << attempt))).await;
-            if inner.shutting_down.load(Ordering::Relaxed) {
+            if !automatic_connection_allowed(&inner, &host) {
                 return;
             }
-            if inner.connections.read().contains_key(&host) {
+            tokio::time::sleep(Duration::from_millis(500 * (1 << attempt))).await;
+            if !automatic_connection_allowed(&inner, &host) {
                 return;
             }
             let attempt = tokio::time::timeout(
@@ -1232,8 +1278,14 @@ async fn handle_message(inner: Arc<Inner>, peer_id: String, message: Msg) -> Res
                     inner.add_activity("room", "Joined a watch room", None, None);
                     inner.emit_state();
                     inner.emit_messages(&room_id);
+                } else {
+                    crate::room::forget_unused_join_links_for_host(&inner, &peer_id);
                 }
             } else {
+                // A pending request lives outside `rooms`, so a later decline
+                // arrives without its original join waiter. Clear its private
+                // rejoin context while preserving any other active room.
+                crate::room::forget_unused_join_links_for_host(&inner, &peer_id);
                 inner.toast(
                     "Could not join the room",
                     reason.as_deref().unwrap_or("The host declined the request"),
@@ -1699,7 +1751,7 @@ async fn presence_loop(inner: Arc<Inner>) {
         next_attempt.retain(|id, _| targets.iter().any(|target| target == id));
         retry_after.retain(|id, _| targets.iter().any(|target| target == id));
         for peer_id in targets {
-            if paused.contains(&peer_id) {
+            if paused.contains(&peer_id) || inner.paused_peers.read().contains(&peer_id) {
                 continue;
             }
             if inner.connections.read().contains_key(&peer_id) {
@@ -1746,54 +1798,77 @@ async fn presence_loop(inner: Arc<Inner>) {
     }
 }
 
-pub fn add_manual(inner: &Arc<Inner>, address: &str) -> Result<(), String> {
-    let (host, port) = parse_address(address)?;
+pub fn manual_peer_id(host: &str, port: u16) -> String {
     let key = format!("{host}:{port}");
-    let peer_id = format!(
+    format!(
         "manual_{}",
         hex::encode(&Sha256::digest(key.as_bytes())[..8])
-    );
-    {
-        let mut peers = inner.peers.write();
-        let entry = peers
-            .entry(peer_id.clone())
-            .or_insert_with(|| Peer::placeholder(&peer_id, &host, port, PeerSource::Manual));
-        entry.address = host;
-        entry.port = port;
-        entry.source = PeerSource::Manual;
-    }
+    )
+}
 
+/// Save an address that has just accepted a connection. Equivalent spellings
+/// (`host` and `host:47830`) share one entry.
+pub fn remember_manual_address(inner: &Arc<Inner>, address: &str) -> Result<(), String> {
+    let (host, port) = parse_address(address)?;
     {
         let mut settings = inner.settings.write();
-        if !settings
-            .network
-            .manual_peers
-            .iter()
-            .any(|entry| entry == address)
-        {
-            settings.network.manual_peers.push(address.to_string());
+        let exists = settings.network.manual_peers.iter().any(|entry| {
+            parse_address(entry)
+                .map(|(saved_host, saved_port)| saved_host == host && saved_port == port)
+                .unwrap_or(false)
+        });
+        if !exists {
+            settings
+                .network
+                .manual_peers
+                .push(address.trim().to_string());
         }
     }
     inner.persist_settings();
-    inner.emit_state();
     Ok(())
+}
+
+/// Return the connected peer that already serves this exact address, if any.
+pub fn connected_peer_at(inner: &Inner, host: &str, port: u16) -> Option<String> {
+    let candidates: Vec<String> = inner
+        .peers
+        .read()
+        .values()
+        .filter(|peer| peer.address == host && peer.port == port)
+        .map(|peer| peer.id.clone())
+        .collect();
+    let connections = inner.connections.read();
+    candidates
+        .into_iter()
+        .find(|peer_id| connections.contains_key(peer_id))
+}
+
+/// Automatic scans must leave a peer alone after the user pressed Disconnect.
+/// The pause can be stored under the placeholder before the first connection
+/// or under the authenticated peer ID afterwards.
+pub fn address_is_paused(inner: &Inner, host: &str, port: u16) -> bool {
+    let paused = inner.paused_peers.read();
+    if paused.contains(&manual_peer_id(host, port)) {
+        return true;
+    }
+    inner
+        .peers
+        .read()
+        .values()
+        .any(|peer| peer.address == host && peer.port == port && paused.contains(&peer.id))
 }
 
 pub fn remove_manual(inner: &Arc<Inner>, address: &str) {
     let Ok((host, port)) = parse_address(address) else {
         return;
     };
-    let key = format!("{host}:{port}");
     inner.settings.write().network.manual_peers.retain(|entry| {
         parse_address(entry)
-            .map(|(saved_host, saved_port)| format!("{saved_host}:{saved_port}") != key)
+            .map(|(saved_host, saved_port)| saved_host != host || saved_port != port)
             .unwrap_or(true)
     });
     inner.persist_settings();
-    let placeholder = format!(
-        "manual_{}",
-        hex::encode(&Sha256::digest(key.as_bytes())[..8])
-    );
+    let placeholder = manual_peer_id(&host, port);
     let targets: Vec<String> = inner
         .peers
         .read()
@@ -1808,9 +1883,15 @@ pub fn remove_manual(inner: &Arc<Inner>, address: &str) {
         .map(|peer| peer.id.clone())
         .collect();
     for peer_id in targets {
+        if inner.connections.read().contains_key(&peer_id) {
+            send_to_sync(inner, &peer_id, Msg::PresencePaused);
+        }
         inner.connections.write().remove(&peer_id);
         inner.outgoing_requests.write().remove(&peer_id);
+        inner.peer_stats.lock().remove(&peer_id);
+        inner.paused_peers.write().remove(&peer_id);
         inner.peers.write().remove(&peer_id);
+        crate::room::forget_join_links_for_host(inner, &peer_id);
     }
     inner.emit_state();
 }
@@ -1834,4 +1915,43 @@ pub fn parse_address(value: &str) -> Result<(String, u16), String> {
         return Ok((host.to_string(), port));
     }
     Ok((value.to_string(), 47830))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn manual_placeholder_ids_depend_on_host_and_port() {
+        let first = manual_peer_id("192.168.1.5", 47830);
+        assert_eq!(first, manual_peer_id("192.168.1.5", 47830));
+        assert!(first.starts_with("manual_"));
+        assert_ne!(first, manual_peer_id("192.168.1.5", 47831));
+        assert_ne!(first, manual_peer_id("192.168.1.6", 47830));
+    }
+
+    #[test]
+    fn manual_disconnect_pause_blocks_retries_and_rejoins() {
+        assert!(!should_retry_connection(
+            false, false, true, true, true, false
+        ));
+        assert!(!should_retry_connection(
+            false, true, false, true, true, false
+        ));
+        assert!(should_retry_connection(
+            false, false, true, true, false, false
+        ));
+        assert!(should_retry_connection(
+            false, true, false, false, false, false
+        ));
+        assert!(!should_retry_connection(
+            false, false, true, false, false, false
+        ));
+        assert!(!should_retry_connection(
+            true, true, false, true, false, false
+        ));
+        assert!(!should_retry_connection(
+            false, true, false, true, false, true
+        ));
+    }
 }

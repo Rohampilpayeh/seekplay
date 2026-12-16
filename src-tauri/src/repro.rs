@@ -62,6 +62,7 @@ fn test_inner(app: &tauri::AppHandle, username: &str) -> Arc<Inner> {
         activity: RwLock::new(Vec::new()),
         messages: RwLock::new(HashMap::new()),
         rooms: RwLock::new(HashMap::new()),
+        room_join_links: RwLock::new(HashMap::new()),
         active_room: RwLock::new(None),
         transfers: RwLock::new(Vec::new()),
         transfer_io: Mutex::new(HashMap::new()),
@@ -554,6 +555,67 @@ async fn scenario(app: tauri::AppHandle) {
     let body = response.bytes().await.expect("loopback body");
     assert_eq!(body.as_ref(), &source[4096..5120], "HTTP range bytes match");
     println!("loopback HTTP range playback matches the host file");
+
+    // Automatic rejoin: the guest keeps a private full join link even though
+    // the public room snapshot has no invitation token. Dropping the socket to
+    // the host must restore the room without user action.
+    assert!(
+        room::join_link_for(&guest, &second.room.host_id, &second.room.code).is_some(),
+        "guest remembers its private join context"
+    );
+    assert!(
+        guest
+            .rooms
+            .read()
+            .get(&second.room.id)
+            .and_then(|room| room.invite.as_ref())
+            .is_none(),
+        "guest room snapshots keep the invitation token hidden"
+    );
+    net::handle_disconnect(guest.clone(), host_peer_id.clone());
+    let mut rejoined = false;
+    for _ in 0..80 {
+        tokio::time::sleep(Duration::from_millis(250)).await;
+        rejoined = guest.connections.read().contains_key(&host_peer_id)
+            && host.connections.read().contains_key(&guest_peer_id);
+        if rejoined {
+            break;
+        }
+    }
+    if !rejoined {
+        panic!(
+            "guest did not rejoin the room automatically{}{}",
+            logs(&host, "HOST"),
+            logs(&guest, "GUEST")
+        );
+    }
+    assert!(
+        guest.rooms.read().contains_key(&second.room.id),
+        "automatic rejoin keeps the local room"
+    );
+    println!("automatic room rejoin restored the connection and kept the room");
+
+    // Manual Disconnect: PresencePaused pauses both sides. Neither the retry
+    // loop nor room rejoin may bring the socket back until someone reconnects
+    // explicitly.
+    guest.paused_peers.write().insert(host_peer_id.clone());
+    host.paused_peers.write().insert(guest_peer_id.clone());
+    net::send_to_sync(&guest, &host_peer_id, crate::protocol::Msg::PresencePaused);
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    net::handle_disconnect(guest.clone(), host_peer_id.clone());
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    assert!(
+        !guest.connections.read().contains_key(&host_peer_id)
+            && !host.connections.read().contains_key(&guest_peer_id),
+        "paused peers must not automatically reconnect{}{}",
+        logs(&host, "HOST"),
+        logs(&guest, "GUEST")
+    );
+    assert!(
+        guest.rooms.read().contains_key(&second.room.id),
+        "pausing a host leaves the local room in place"
+    );
+    println!("manual disconnect pause suppressed retries and room rejoin");
 
     println!(
         "remote media range reads match the host file.{}{}",

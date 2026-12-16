@@ -14,7 +14,7 @@
       name="keywords"
       content="SeekPlay, SeekPlay download, watch together app, watch party app Windows Linux macOS, sync video with friends, watch movies with friends online, encrypted watch party, local-first video sync"
     />
-    <meta name="theme-color" content="#2a6274" />
+    <meta name="theme-color" content="#080b10" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href="https://seekplay.nxxgfwcycvvioyn07.workers.dev/" />
     <link rel="icon" type="image/png" href="assets/app-icon-96.png" />
@@ -30,12 +30,11 @@
     <link rel="stylesheet" href="styles.css" />
     <noscript>
       <style>
-        @media (max-width: 720px) {
+        @media (max-width: 760px) {
           .site-nav {
             display: flex;
             flex-basis: 100%;
             flex-direction: column;
-            align-items: flex-start;
           }
           .nav-toggle {
             display: none;
@@ -71,7 +70,7 @@
         "name": "SeekPlay",
         "applicationCategory": "MultimediaApplication",
         "operatingSystem": "Windows 10, Windows 11, Linux, macOS",
-        "softwareVersion": "1.2.4",
+        "softwareVersion": "1.2.5",
         "description": "Local-first watch-together desktop app with encrypted rooms, synchronized playback, subtitles, chat and file transfers.",
         "url": "https://seekplay.nxxgfwcycvvioyn07.workers.dev/",
         "downloadUrl": "https://github.com/Rohampilpayeh/seekplay/releases/latest",
@@ -159,7 +158,7 @@
     <header class="site-header">
       <div class="container header-inner">
         <a class="brand" href="#top" aria-label="SeekPlay home">
-          <img src="assets/app-icon-96.png" alt="" width="30" height="30" />
+          <img src="assets/app-icon-96.png" alt="" width="26" height="26" />
           <span>SeekPlay</span>
         </a>
         <button
@@ -172,19 +171,19 @@
           Menu
         </button>
         <nav id="site-nav" class="site-nav" data-nav aria-label="Sections">
-          <a href="#new">What's new</a>
-          <a href="#how">Movie night</a>
           <a href="#features">Features</a>
-          <a href="#faq">Questions</a>
+          <a href="#how">Movie night</a>
+          <a href="#new">Changelog</a>
+          <a href="#faq">FAQ</a>
           <a class="nav-download" href="#download">Download</a>
         </nav>
         <div class="header-actions">
           <a
             class="version-link"
-            href="https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.2.4"
+            href="https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.2.5"
             rel="noopener"
           >
-            v1.2.4
+            v1.2.5
           </a>
           <a class="button button-small" href="#download">Download</a>
         </div>
@@ -192,300 +191,322 @@
     </header>
 
     <main id="main">
-      <section class="hero container" id="top" data-enter>
-        <div class="hero-copy">
-          <h1>Watch together.<br />Stay connected.</h1>
-          <p class="lede">
-            A free desktop app for Windows, Linux, and macOS that keeps everyone's playback in sync, on your network or across the
-            internet.
-          </p>
-          <div class="hero-actions">
-            <a class="button" href="#download">Download</a>
-            <a class="text-link" href="https://github.com/Rohampilpayeh/seekplay" rel="noopener">
-              View on GitHub
+      <section class="hero-stage" id="top" data-enter>
+        <div class="container">
+          <div class="hero-copy">
+            <a class="hero-pill" href="#new">
+              <span class="hero-pill-dot" aria-hidden="true"></span>
+              <span>SeekPlay 1.2.5 — Connection fixes</span>
             </a>
+            <h1>Watch together.<br />Stay connected.</h1>
+            <p class="lede">
+              A fast, local-first desktop app for watching videos in sync with friends—on your home
+              network or across the internet without a VPN.
+            </p>
+            <div class="hero-actions">
+              <a class="button" href="#download">Download SeekPlay</a>
+              <a
+                class="button button-secondary"
+                href="https://github.com/Rohampilpayeh/seekplay"
+                rel="noopener"
+              >
+                View on GitHub
+              </a>
+            </div>
+            <p class="hero-meta">Windows 10/11 · Linux (.AppImage / .deb) · macOS (source) · MIT Open Source</p>
           </div>
-          <p class="hero-note">Free and open source. No account, no analytics.</p>
+
+          <figure class="hero-media">
+            <div class="app-frame">
+              <img
+                src="assets/home.webp"
+                width="1440"
+                height="828"
+                alt="SeekPlay desktop library, watch parties, and friend status"
+                loading="eager"
+                fetchpriority="high"
+              />
+            </div>
+          </figure>
+
+          <ul class="spec-strip" aria-label="Core guarantees">
+            <li>
+              <svg class="spec-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+              <div>
+                <strong>End-to-end encrypted</strong>
+                <span>ChaCha20-Poly1305 sessions with Ed25519 keys.</span>
+              </div>
+            </li>
+            <li>
+              <svg class="spec-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M3.6 9h16.8M3.6 15h16.8M12 3a14.5 14.5 0 0 1 0 18M12 3a14.5 14.5 0 0 0 0 18" />
+              </svg>
+              <div>
+                <strong>LAN &amp; internet, no VPN</strong>
+                <span>Direct local discovery with zero-knowledge relay fallback.</span>
+              </div>
+            </li>
+            <li>
+              <svg class="spec-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+              <div>
+                <strong>Zero accounts, zero cloud</strong>
+                <span>No sign-up, no analytics, and your files stay on your disk.</span>
+              </div>
+            </li>
+          </ul>
         </div>
-        <figure class="hero-media">
-          <img
-            src="assets/home.webp"
-            width="1440"
-            height="828"
-            alt="SeekPlay's library and watch room on Windows"
-            loading="eager"
-            fetchpriority="high"
-          />
-        </figure>
       </section>
 
-      <section class="proof container" aria-label="At a glance">
-        <ul class="proof-list">
-          <li>End-to-end encrypted rooms</li>
-          <li>LAN and internet, no VPN</li>
-          <li>Windows 10/11, Linux (AppImage/.deb), macOS (build from source)</li>
-        </ul>
-      </section>
-
-      <section class="container section" id="new">
+      <section class="container section" id="features">
         <div class="section-head">
-          <h2>What's new in 1.2.4</h2>
+          <div>
+            <span class="section-eyebrow">Architecture</span>
+            <h2>Built for movie night, not ad tech</h2>
+            <p class="section-sub">
+              Every piece—from drift-free playback to verified file transfers—runs directly between
+              you and your friends.
+            </p>
+          </div>
         </div>
-        <div class="row-list">
-          <article class="row-item">
-            <h3>Friend links</h3>
-            <p>
-              Copy a link from Friends and send it in any chat. It opens a short page with the ID
-              and copy buttons, and the same link can be pasted straight into SeekPlay's Add friend
-              field. No account or room code required.
-            </p>
-          </article>
-          <article class="row-item">
-            <h3>Requests that wait for your friend</h3>
-            <p>
-              Adding someone who is offline now works. SeekPlay saves the request, keeps retrying,
-              delivers it when they come online, and remembers it after a restart. If both people
-              add each other, they become friends immediately.
-            </p>
-          </article>
-          <article class="row-item">
-            <h3>Steadier peer connections</h3>
-            <p>
-              Fixed a relay race that could replace a live friend connection during room approval
-              and disconnect the guest, and a freeze that could happen when a request was accepted.
-              Joining a friend's room now reuses the connection you both already have.
-            </p>
-          </article>
-          <article class="row-item">
-            <h3>Room creation wizard</h3>
-            <p>
-              Create watch rooms with a step-by-step wizard. Share invites instantly with QR codes,
-              so friends can scan to join from any device without typing.
-            </p>
-          </article>
-          <article class="row-item">
-            <h3>Internet rooms, no VPN</h3>
-            <p>
-              Room codes work across networks through a small Cloudflare relay. It only forwards the
-              encrypted peer stream, so it cannot read chats, files, room state or media.
-            </p>
-          </article>
-        </div>
-        <p class="section-link">
-          <a class="text-link" href="https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.2.4">
-            Read the full 1.2.4 release notes
-          </a>
-        </p>
-      </section>
 
-      <section class="container section" id="launch-video">
-        <div class="section-head">
-          <h2>The 20-second version</h2>
-        </div>
-        <div class="video-frame">
-          <video
-            controls
-            preload="none"
-            poster="assets/launch-poster.jpg"
-            playsinline
-            loading="lazy"
-          >
-            <source src="assets/launch.mp4" type="video/mp4" />
-            Your browser does not support embedded video.
-          </video>
+        <div class="bento-grid">
+          <article class="bento-card bento-span-7">
+            <div class="ui-vignette" aria-hidden="true">
+              <div class="sync-bar-head">
+                <span class="sync-badge">Synced · Host authoritative</span>
+                <span>00:42:59 / 01:07:12</span>
+              </div>
+              <div class="sync-track">
+                <div class="sync-fill"></div>
+              </div>
+              <div class="sync-peers">
+                <span class="peer-chip"><strong>Host</strong> · 0ms</span>
+                <span class="peer-chip"><strong>Alex</strong> · 14ms RTT</span>
+                <span class="peer-chip"><strong>Mina</strong> · 28ms RTT</span>
+              </div>
+            </div>
+            <div class="bento-copy">
+              <h3>Smooth, drift-corrected sync</h3>
+              <p>
+                Play, pause, and seek stay locked to the host. Small timing offsets settle quietly
+                without yanking everyone back and forth on the timeline.
+              </p>
+            </div>
+          </article>
+
+          <article class="bento-card bento-span-5">
+            <div class="ui-vignette" aria-hidden="true">
+              <div class="route-flow">
+                <span class="route-node">You</span>
+                <span class="route-line"></span>
+                <span class="route-node route-node-relay">Relay</span>
+                <span class="route-line"></span>
+                <span class="route-node">Friend</span>
+              </div>
+              <div class="crypto-pills">
+                <span>Ed25519</span>
+                <span>X25519</span>
+                <span>ChaCha20-Poly1305</span>
+                <span>Invite token</span>
+              </div>
+            </div>
+            <div class="bento-copy">
+              <h3>Private rooms across any network</h3>
+              <p>
+                Tries direct LAN first, then routes through a small Cloudflare relay that only sees
+                encrypted ciphertext.
+              </p>
+            </div>
+          </article>
+
+          <article class="bento-card bento-span-6">
+            <div class="ui-vignette" aria-hidden="true">
+              <div class="media-modes">
+                <div class="media-mode-pill is-active">
+                  <strong>Watch host's copy live</strong>
+                  <span>Encrypted byte-range stream</span>
+                </div>
+                <div class="media-mode-pill">
+                  <strong>Download film locally</strong>
+                  <span>Switches over automatically</span>
+                </div>
+              </div>
+            </div>
+            <div class="bento-copy">
+              <h3>Missing the file? Watch anyway</h3>
+              <p>
+                Guests without the video can stream directly from the host's device or save a copy
+                over the room connection—on LAN or across the internet.
+              </p>
+            </div>
+          </article>
+
+          <article class="bento-card bento-span-6">
+            <div class="ui-vignette sub-preview" aria-hidden="true">
+              <div class="sub-caption">“We start right on cue.” — Styled ASS / SRT</div>
+              <div class="chat-row">
+                <span><strong>Mina:</strong> sent <em>subtitles-en.srt</em></span>
+                <code>SHA-256 ✓</code>
+              </div>
+            </div>
+            <div class="bento-copy">
+              <h3>Subtitles, chat &amp; verified transfers</h3>
+              <p>
+                SRT, VTT, ASS, and SSA sidecars with custom size, color, delay, and placement—plus
+                replies, reactions, and SHA-256 checked file sharing.
+              </p>
+            </div>
+          </article>
+
+          <article class="bento-card bento-span-6">
+            <div class="bento-copy">
+              <h3>Local media library</h3>
+              <p>
+                Point SeekPlay at your movie folders for automatic artwork, search, watch history,
+                and resume points. Served strictly on loopback HTTP with a per-run token.
+              </p>
+            </div>
+          </article>
+
+          <article class="bento-card bento-span-6">
+            <div class="bento-copy">
+              <h3>Readable network diagnostics</h3>
+              <p>
+                Inspect live RTT, jitter, packet loss, and LAN vs. relay transport status at a
+                glance, with a one-click troubleshooting report.
+              </p>
+            </div>
+          </article>
         </div>
       </section>
 
       <section class="container section" id="how">
         <div class="section-head">
-          <h2>From download to movie night</h2>
+          <div>
+            <span class="section-eyebrow">20-second demo</span>
+            <h2>From download to movie night</h2>
+            <p class="section-sub">
+              Spin up a room, share a QR code or friend invite, and press play.
+            </p>
+          </div>
         </div>
-        <ol class="steps">
+
+        <div class="video-theater">
+          <video
+            controls
+            preload="none"
+            poster="assets/launch-poster.jpg"
+            playsinline
+          >
+            <source src="assets/launch.mp4" type="video/mp4" />
+            Your browser does not support embedded video.
+          </video>
+        </div>
+
+        <ol class="steps-track">
           <li>
-            <span class="step-number">01</span>
-            <div>
-              <h3>Create a room</h3>
-              <p>Pick a name, capacity and optional password. SeekPlay generates the invite.</p>
-            </div>
+            <span class="step-kicker">STEP 01</span>
+            <h3>Create a room</h3>
+            <p>Walk through the room wizard to pick a name, capacity, and optional password.</p>
           </li>
           <li>
-            <span class="step-number">02</span>
-            <div>
-              <h3>Share a room link</h3>
-              <p>
-                Send the invitation link or the room code. The link carries the relay your friend
-                should use.
-              </p>
-            </div>
+            <span class="step-kicker">STEP 02</span>
+            <h3>Invite friends</h3>
+            <p>Send the link, scan the QR code, or invite an already-connected friend in one click.</p>
           </li>
           <li>
-            <span class="step-number">03</span>
-            <div>
-              <h3>Watch together</h3>
-              <p>Choose a video and press play. Everyone follows the same playback position.</p>
-            </div>
+            <span class="step-kicker">STEP 03</span>
+            <h3>Watch in sync</h3>
+            <p>Pick a video from your library—everyone stays locked to the exact same frame.</p>
           </li>
         </ol>
       </section>
 
-      <section class="container section" id="features">
-        <div class="section-head">
-          <h2>What SeekPlay handles</h2>
-        </div>
-        <dl class="feature-list">
-          <div class="feature-row">
-            <dt>Encrypted rooms</dt>
-            <dd>
-              Ed25519 identities, X25519 key exchange and ChaCha20-Poly1305 sessions. Invite links
-              carry a token; a room code alone never grants access.
-            </dd>
+      <section class="container section" id="new">
+        <div class="changelog-layout">
+          <div class="changelog-aside">
+            <span class="section-eyebrow">Changelog</span>
+            <h2>What's new in 1.2.5</h2>
+            <p class="section-sub">
+              Reliable room rejoins, respectful disconnects, and safer manual peers.
+            </p>
+            <a
+              class="text-link"
+              href="https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.2.5"
+              rel="noopener"
+            >
+              Read full 1.2.5 release notes →
+            </a>
           </div>
-          <div class="feature-row">
-            <dt>Synchronized playback</dt>
-            <dd>
-              The host is authoritative for play, pause and seek. Guests correct small drift quietly
-              instead of jumping around the timeline.
-            </dd>
-          </div>
-          <div class="feature-row">
-            <dt>No file? Watch anyway</dt>
-            <dd>
-              Guests can stream the host's film or download it over the encrypted room connection,
-              then switch to the local copy when it arrives.
-            </dd>
-          </div>
-          <div class="feature-row">
-            <dt>Subtitles that behave</dt>
-            <dd>
-              SRT, VTT, ASS and SSA sidecars with size, color, delay and Bottom/Top placement.
-              Embedded tracks can be handled through mpv.
-            </dd>
-          </div>
-          <div class="feature-row">
-            <dt>Chat and transfers</dt>
-            <dd>
-              Messages, replies, reactions and file attachments. GIF search uses your own GIPHY key;
-              transfers are SHA-256 verified.
-            </dd>
-          </div>
-          <div class="feature-row">
-            <dt>Your media, your library</dt>
-            <dd>
-              Folder import, artwork, search, resume and watch progress. Media is served locally;
-              nothing is uploaded to a cloud library.
-            </dd>
-          </div>
-          <div class="feature-row">
-            <dt>Diagnostics you can read</dt>
-            <dd>
-              Live RTT, jitter, loss and peer transport details, plus a copyable report when you
-              need to debug a connection.
-            </dd>
-          </div>
-        </dl>
-      </section>
 
-      <section class="container section" id="faq">
-        <div class="section-head">
-          <h2>Questions</h2>
-        </div>
-        <div class="faq-list">
-          <details>
-            <summary>Is SeekPlay free?</summary>
-            <p>
-              Yes. SeekPlay is free and open source under the MIT license. There is no account,
-              subscription or analytics.
-            </p>
-          </details>
-          <details>
-            <summary>Can SeekPlay connect people on different networks?</summary>
-            <p>
-              Yes. Since version 1.1.0, room codes work across the internet. If a room is not found
-              on the local network, SeekPlay connects through a small Cloudflare relay, so no VPN
-              or port forwarding is needed.
-            </p>
-          </details>
-          <details>
-            <summary>Does everyone need a copy of the video?</summary>
-            <p>
-              No. Since version 1.2.0, a guest without the file can watch the host's copy live on
-              the watch screen, or use <strong>Download film</strong> to save it. The bytes travel
-              over the encrypted room connection, on LAN or across the internet. If you already
-              have the file, SeekPlay uses your local copy.
-            </p>
-          </details>
-          <details>
-            <summary>Does SeekPlay upload my videos?</summary>
-            <p>
-              No. Media stays on your device and is served locally. The relay only forwards the
-              encrypted peer stream and cannot read chats, files, room state or media.
-            </p>
-          </details>
-          <details>
-            <summary>How do I update SeekPlay?</summary>
-            <p>
-              Open <strong>Settings → Updates → Check for updates</strong>. SeekPlay verifies the
-              signed release, shows the release notes, downloads it and offers
-              <strong>Restart and install</strong>.
-            </p>
-          </details>
-          <details>
-            <summary>Which platforms does SeekPlay support?</summary>
-            <p>
-              SeekPlay provides a Windows 10 and Windows 11 x64 installer, Linux AppImage and .deb packages, and can be built from source for macOS. FFmpeg and
-              FFprobe are bundled.
-            </p>
-          </details>
-          <details>
-            <summary>How do I add a friend?</summary>
-            <p>
-              Open <strong>Friends</strong>, copy your friend link and send it in any chat. Your
-              friend pastes it into <strong>Friends → Add friend</strong> and sends theirs back.
-              Requests are queued, so the other person can be offline; SeekPlay delivers it when
-              they come online.
-            </p>
-          </details>
-          <details>
-            <summary>How do friends join a watch party?</summary>
-            <p>
-              Create a room, then share the invitation link or room code. Private rooms also require
-              the invite token; public rooms require host approval and/or a password.
-            </p>
-          </details>
-        </div>
-      </section>
+          <div class="changelog-entries">
+            <article class="changelog-item">
+              <span class="changelog-tag">Rooms</span>
+              <h3>Rejoin without losing the room</h3>
+              <p>
+                Guests now retain their private invite token, host address, and relay details, so
+                an open room can recover automatically after a relay or socket failure.
+              </p>
+            </article>
 
-      <section class="container section" id="updates">
-        <div class="update-panel">
-          <div>
-            <h2>Update from inside the app</h2>
-            <p>
-              Open <strong>Settings → Updates → Check for updates</strong>. SeekPlay verifies the
-              signed release, downloads it, and offers <strong>Restart and install</strong>. You can
-              also use your own update site with the custom update server field.
-            </p>
+            <article class="changelog-item">
+              <span class="changelog-tag">Reliability</span>
+              <h3>Disconnect stays disconnected</h3>
+              <p>
+                Automatic retries, friend presence, and room rejoins now respect a manual
+                Disconnect on both devices until either person explicitly reconnects.
+              </p>
+            </article>
+
+            <article class="changelog-item">
+              <span class="changelog-tag">Manual peers</span>
+              <h3>No duplicates or accidental redials</h3>
+              <p>
+                Re-adding a connected address is safe, failed duplicate adds preserve working
+                peers, and Refresh skips addresses that are connected or deliberately paused.
+              </p>
+            </article>
+
+            <article class="changelog-item">
+              <span class="changelog-tag">Privacy</span>
+              <h3>Private invites stay private</h3>
+              <p>
+                Rejoin details are kept outside guest room snapshots and cleaned up when a room is
+                left or closed, or when its host is removed or blocked.
+              </p>
+            </article>
           </div>
-          <a
-            class="text-link"
-            href="https://github.com/Rohampilpayeh/seekplay/blob/main/CHANGELOG.md"
-          >
-            See the changelog
-          </a>
         </div>
       </section>
 
       <section class="container section" id="download">
         <div class="download-panel">
-          <div class="download-details">
-            <h2>Free for Windows, Linux, and macOS</h2>
-            <p class="download-version" data-release-version>SeekPlay 1.2.4</p>
-            <p class="download-meta" data-release-meta>Windows, Linux, macOS, latest stable release</p>
+          <div>
+            <span class="section-eyebrow">Install</span>
+            <h2>Download SeekPlay</h2>
+            <div class="download-version-row">
+              <span class="download-version" data-release-version>SeekPlay 1.2.5</span>
+              <span class="download-meta" data-release-meta>Latest stable release</span>
+            </div>
+            <div class="download-platforms">
+              <span class="platform-chip">Windows 10/11 (x64 .exe)</span>
+              <span class="platform-chip">Linux (.AppImage / .deb)</span>
+              <span class="platform-chip">macOS (build from source)</span>
+            </div>
             <p class="download-note">
-              FFmpeg and FFprobe are bundled. The Windows installer is not Authenticode-signed yet, so
-              Windows SmartScreen may show an unknown-publisher warning. Verify the checksum below
-              before running it. Linux AppImage is portable and requires no installation.
+              FFmpeg and FFprobe are bundled. The Windows installer is not Authenticode-signed yet,
+              so Windows SmartScreen may show an unknown-publisher warning—verify the checksum
+              below before running it.
             </p>
           </div>
+
           <div class="download-actions">
             <a
               class="button"
@@ -501,24 +522,155 @@
             >
               Read release notes
             </a>
+            <p class="download-updater-note">
+              Already installed? Open <strong>Settings → Updates</strong> to verify and install
+              signed updates in-app.
+            </p>
           </div>
-          <div class="checksum-row">
-            <a
-              class="text-link"
-              href="https://github.com/Rohampilpayeh/seekplay/releases/latest/download/SHA256SUMS.txt"
-            >
-              SHA256SUMS.txt
-            </a>
-            <code>Get-FileHash .\SeekPlay_*_x64-setup.exe -Algorithm SHA256</code>
+
+          <div class="checksum-grid">
+            <div class="checksum-box">
+              <div class="checksum-box-head">
+                <span>Windows SHA-256 verification</span>
+                <a
+                  class="text-link"
+                  href="https://github.com/Rohampilpayeh/seekplay/releases/latest/download/SHA256SUMS.txt"
+                >
+                  SHA256SUMS.txt
+                </a>
+              </div>
+              <code>Get-FileHash .\SeekPlay_*_x64-setup.exe -Algorithm SHA256</code>
+            </div>
+
+            <div class="checksum-box">
+              <div class="checksum-box-head">
+                <span>Linux AppImage verification</span>
+                <a
+                  class="text-link"
+                  href="https://github.com/Rohampilpayeh/seekplay/releases/latest/download/SHA256SUMS-AppImage.txt"
+                >
+                  SHA256SUMS-AppImage.txt
+                </a>
+              </div>
+              <code>sha256sum SeekPlay_*_amd64.AppImage</code>
+            </div>
           </div>
-          <div class="checksum-row">
-            <a
-              class="text-link"
-              href="https://github.com/Rohampilpayeh/seekplay/releases/latest/download/SHA256SUMS-AppImage.txt"
-            >
-              SHA256SUMS-AppImage.txt
-            </a>
-            <code>sha256sum SeekPlay_*_amd64.AppImage</code>
+        </div>
+      </section>
+
+      <section class="container section" id="faq">
+        <div class="faq-wrap">
+          <div class="section-head">
+            <div>
+              <span class="section-eyebrow">FAQ</span>
+              <h2>Common questions</h2>
+            </div>
+          </div>
+
+          <div class="faq-list">
+            <details>
+              <summary>
+                <span>Is SeekPlay free?</span>
+                <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </summary>
+              <p>
+                Yes. SeekPlay is free and open source under the MIT license. There is no account,
+                subscription, or analytics.
+              </p>
+            </details>
+            <details>
+              <summary>
+                <span>Can SeekPlay connect people on different networks?</span>
+                <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </summary>
+              <p>
+                Yes. Since version 1.1.0, room codes work across the internet. If a room is not found
+                on the local network, SeekPlay connects through a small Cloudflare relay, so no VPN
+                or port forwarding is needed.
+              </p>
+            </details>
+            <details>
+              <summary>
+                <span>Does everyone need a copy of the video?</span>
+                <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </summary>
+              <p>
+                No. Since version 1.2.0, a guest without the file can watch the host's copy live on
+                the watch screen, or use <strong>Download film</strong> to save it. The bytes travel
+                over the encrypted room connection, on LAN or across the internet. If you already
+                have the file, SeekPlay uses your local copy.
+              </p>
+            </details>
+            <details>
+              <summary>
+                <span>Does SeekPlay upload my videos?</span>
+                <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </summary>
+              <p>
+                No. Media stays on your device and is served locally. The relay only forwards the
+                encrypted peer stream and cannot read chats, files, room state, or media.
+              </p>
+            </details>
+            <details>
+              <summary>
+                <span>How do I update SeekPlay?</span>
+                <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </summary>
+              <p>
+                Open <strong>Settings → Updates → Check for updates</strong>. SeekPlay verifies the
+                signed release, shows the release notes, downloads it, and offers
+                <strong>Restart and install</strong>. You can also enter a custom update server in
+                the same section.
+              </p>
+            </details>
+            <details>
+              <summary>
+                <span>Which platforms does SeekPlay support?</span>
+                <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </summary>
+              <p>
+                SeekPlay provides a Windows 10 and Windows 11 x64 installer, Linux AppImage and .deb
+                packages, and can be built from source for macOS. FFmpeg and FFprobe are bundled.
+              </p>
+            </details>
+            <details>
+              <summary>
+                <span>How do I add a friend?</span>
+                <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </summary>
+              <p>
+                Open <strong>Friends</strong>, copy your friend link, and send it in any chat. Your
+                friend pastes it into <strong>Friends → Add friend</strong> and sends theirs back.
+                Requests are queued, so the other person can be offline; SeekPlay delivers it when
+                they come online.
+              </p>
+            </details>
+            <details>
+              <summary>
+                <span>How do friends join a watch party?</span>
+                <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </summary>
+              <p>
+                Create a room, then share the invitation link, QR code, or room code. Private rooms
+                also require the invite token; public rooms require host approval and/or a password.
+              </p>
+            </details>
           </div>
         </div>
       </section>
@@ -526,7 +678,10 @@
 
     <footer class="site-footer">
       <div class="container footer-inner">
-        <p>SeekPlay is free and open source under the MIT license.</p>
+        <div class="footer-brand">
+          <span>SeekPlay — Free and open source under the MIT license.</span>
+          <span class="footer-small">© <span data-year>2026</span> SeekPlay contributors</span>
+        </div>
         <nav class="footer-links" aria-label="Footer">
           <a href="https://github.com/Rohampilpayeh/seekplay">GitHub</a>
           <a href="https://github.com/Rohampilpayeh/seekplay/releases">Releases</a>
@@ -534,7 +689,6 @@
           <a href="https://github.com/Rohampilpayeh/seekplay/blob/main/SECURITY.md">Security</a>
           <a href="https://github.com/Rohampilpayeh/seekplay/issues">Issues</a>
         </nav>
-        <p class="footer-small">© <span data-year>2026</span> SeekPlay contributors</p>
       </div>
     </footer>
   </body>

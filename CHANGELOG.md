@@ -3,6 +3,22 @@
 All notable changes to SeekPlay are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
 
+## [1.2.5] - 2026-12-15
+
+### Fixed
+
+- **Guests can rejoin after a connection drops.** SeekPlay now keeps the full private join context
+  for guest rooms, including the invite token, direct address and relay. It is never exposed in
+  guest room snapshots, and automatic rejoin uses it after a relay or socket failure.
+- **Disconnect stays disconnected.** Automatic peer retries, friend presence and room rejoin now
+  respect a manual Disconnect on both devices until either person explicitly reconnects.
+- **Manual peers no longer duplicate or tear down good connections.** Adding an already-connected
+  address is safe, a failed duplicate add does not remove the saved peer, and Refresh skips peers
+  that are already connected or deliberately paused. Stale address placeholders are removed after
+  the authenticated peer connects.
+- **Removing or blocking peers cleans up reconnect state.** The other device is asked to stay
+  disconnected, and stale connection statistics and private room-rejoin context are discarded.
+
 ## [1.2.4] - 2026-12-15
 
 ### Added

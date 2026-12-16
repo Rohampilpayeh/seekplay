@@ -61,7 +61,8 @@ mod tests {
             Some(peer)
         );
         assert_eq!(
-            extract_peer_id("Add me: https://example.test/connect?peer=peer_1a2b3c4d5e6f7a8b.").as_deref(),
+            extract_peer_id("Add me: https://example.test/connect?peer=peer_1a2b3c4d5e6f7a8b.")
+                .as_deref(),
             Some(peer)
         );
     }

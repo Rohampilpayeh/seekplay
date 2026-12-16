@@ -9,7 +9,7 @@
       content="Open a SeekPlay friend link, copy the friend ID and add each other in the free watch-party app."
     />
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="theme-color" content="#2a6274" />
+    <meta name="theme-color" content="#080b10" />
     <link rel="canonical" href="https://seekplay.nxxgfwcycvvioyn07.workers.dev/connect" />
     <link rel="icon" type="image/png" href="/assets/app-icon-96.png" />
     <link
@@ -21,51 +21,36 @@
     />
     <link rel="stylesheet" href="/styles.css" />
     <style>
-      .connect-main {
-        display: grid;
-        place-items: center;
-        min-height: calc(100vh - 77px);
-        padding-block: 64px;
-      }
-
-      .connect-card {
-        width: min(680px, 100%);
-        padding: clamp(24px, 5vw, 44px);
-        background: var(--surface);
-        border: 1px solid var(--line);
-        border-radius: 18px;
-        box-shadow: var(--frame-shadow);
-      }
-
       .connect-eyebrow {
-        color: var(--accent-strong);
-        font-size: 0.8125rem;
+        color: var(--accent);
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
         font-weight: 700;
         letter-spacing: 0.08em;
         text-transform: uppercase;
       }
 
       .connect-card h1 {
-        margin-top: 10px;
-        font-size: clamp(2rem, 4.2vw, 2.9rem);
+        margin-top: 8px;
+        font-size: clamp(1.9rem, 4vw, 2.5rem);
       }
 
       .connect-lede {
-        margin-top: 14px;
-        color: var(--muted);
-        font-size: 1.0625rem;
+        margin-top: 12px;
+        color: var(--text-muted);
+        font-size: 1rem;
       }
 
       .peer-box {
-        margin-top: 28px;
-        padding: 16px;
-        background: var(--paper);
-        border: 1px dashed var(--line);
+        margin-top: 24px;
+        padding: 18px;
+        background: var(--bg);
+        border: 1px dashed var(--border-strong);
         border-radius: 12px;
       }
 
       .peer-label {
-        color: var(--muted);
+        color: var(--text-muted);
         font-size: 0.8125rem;
         font-weight: 700;
       }
@@ -74,7 +59,8 @@
         display: block;
         margin-top: 6px;
         overflow-wrap: anywhere;
-        font-family: var(--font-code);
+        color: var(--text);
+        font-family: var(--font-mono);
         font-size: 0.875rem;
         line-height: 1.5;
       }
@@ -83,7 +69,15 @@
         display: flex;
         flex-wrap: wrap;
         gap: 10px;
-        margin-top: 14px;
+        margin-top: 16px;
+      }
+
+      .connect-status {
+        margin-top: 10px;
+        min-height: 1.4em;
+        color: var(--good);
+        font-size: 0.875rem;
+        font-weight: 700;
       }
 
       .connect-steps {
@@ -91,7 +85,7 @@
         padding: 0;
         list-style: none;
         display: grid;
-        gap: 14px;
+        gap: 16px;
         counter-reset: connect-step;
       }
 
@@ -109,9 +103,11 @@
         place-items: center;
         width: 28px;
         height: 28px;
-        border-radius: 50%;
+        border-radius: 8px;
         background: var(--accent-soft);
-        color: var(--accent-strong);
+        border: 1px solid var(--accent-border);
+        color: var(--accent);
+        font-family: var(--font-mono);
         font-size: 0.8125rem;
         font-weight: 700;
       }
@@ -119,41 +115,27 @@
       .connect-steps strong {
         display: block;
         font-size: 0.9375rem;
+        color: var(--text);
       }
 
       .connect-steps span {
-        color: var(--muted);
+        color: var(--text-muted);
         font-size: 0.9375rem;
       }
 
       .connect-note {
         margin-top: 24px;
         padding-top: 18px;
-        border-top: 1px solid var(--line);
-        color: var(--muted);
+        border-top: 1px solid var(--border);
+        color: var(--text-muted);
         font-size: 0.875rem;
       }
 
-      .connect-note a,
-      .connect-card .text-link {
-        color: var(--accent-strong);
+      .connect-note a {
+        color: var(--accent);
+        font-weight: 700;
         text-decoration: underline;
         text-underline-offset: 3px;
-      }
-
-      .connect-status {
-        margin-top: 12px;
-        min-height: 1.4em;
-        color: var(--good);
-        font-size: 0.875rem;
-        font-weight: 700;
-      }
-
-      .connect-footer {
-        padding-block: 28px;
-        border-top: 1px solid var(--line);
-        color: var(--muted);
-        font-size: 0.8125rem;
       }
     </style>
     <script src="/connect.js" defer></script>
@@ -164,19 +146,23 @@
     <header class="site-header">
       <div class="container header-inner">
         <a class="brand" href="/" aria-label="SeekPlay home">
-          <img src="/assets/app-icon-96.png" alt="" width="30" height="30" />
+          <img src="/assets/app-icon-96.png" alt="" width="26" height="26" />
           <span>SeekPlay</span>
         </a>
         <div class="header-actions">
-          <a class="button button-small" href="https://github.com/Rohampilpayeh/seekplay/releases/latest" rel="noopener">
+          <a
+            class="button button-small"
+            href="https://github.com/Rohampilpayeh/seekplay/releases/latest"
+            rel="noopener"
+          >
             Download
           </a>
         </div>
       </div>
     </header>
 
-    <main id="main" class="connect-main">
-      <section class="container connect-card" id="connect-card">
+    <main id="main" class="container center-main">
+      <section class="surface-card connect-card" id="connect-card">
         <p class="connect-eyebrow">Friend link</p>
         <h1 id="connect-title">Add each other on SeekPlay</h1>
         <p class="connect-lede" id="connect-lede">
@@ -200,7 +186,7 @@
           <li>
             <div>
               <strong>Open SeekPlay</strong>
-              <span>Install it free for Windows or Linux if you do not have it yet.</span>
+              <span>Install it free for Windows or Linux (or build for macOS) if you do not have it yet.</span>
             </div>
           </li>
           <li>
@@ -224,9 +210,9 @@
       </section>
     </main>
 
-    <footer class="connect-footer">
-      <div class="container">
-        SeekPlay is free and open source. No account, no analytics, no trackers.
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>SeekPlay is free and open source. No account, no analytics, no trackers.</span>
       </div>
     </footer>
   </body>

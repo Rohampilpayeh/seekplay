@@ -4,8 +4,8 @@
   "description": "Watch together. Stay connected.",
   "start_url": "/",
   "display": "browser",
-  "background_color": "#eef1f0",
-  "theme_color": "#2a6274",
+  "background_color": "#080b10",
+  "theme_color": "#080b10",
   "icons": [
     {
       "src": "assets/app-icon-192.png",

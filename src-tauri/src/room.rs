@@ -24,6 +24,96 @@ pub fn normalize_code(value: &str) -> String {
     value.trim().trim_start_matches('#').to_uppercase()
 }
 
+fn join_context_key(host_id: &str, code: &str) -> (String, String) {
+    (host_id.to_string(), normalize_code(code))
+}
+
+fn remember_join_link(inner: &Inner, host_id: &str, code: &str, link: String) {
+    inner
+        .room_join_links
+        .write()
+        .insert(join_context_key(host_id, code), link);
+}
+
+pub fn join_link_for(inner: &Inner, host_id: &str, code: &str) -> Option<String> {
+    inner
+        .room_join_links
+        .read()
+        .get(&join_context_key(host_id, code))
+        .cloned()
+}
+
+pub(crate) fn forget_join_link(inner: &Inner, host_id: &str, code: &str) {
+    inner
+        .room_join_links
+        .write()
+        .remove(&join_context_key(host_id, code));
+}
+
+/// Drop private rejoin links for a host that has no matching guest room left.
+pub fn forget_unused_join_links_for_host(inner: &Inner, host_id: &str) {
+    let me = me(inner);
+    let used: std::collections::HashSet<(String, String)> = inner
+        .rooms
+        .read()
+        .values()
+        .filter(|room| room.host_id == host_id && room.host_id != me)
+        .map(|room| join_context_key(&room.host_id, &room.code))
+        .collect();
+    inner
+        .room_join_links
+        .write()
+        .retain(|key, _| key.0 != host_id || used.contains(key));
+}
+
+/// Drop every private rejoin link for a host, used when the host is removed
+/// or blocked and its guest rooms are discarded.
+pub fn forget_join_links_for_host(inner: &Inner, host_id: &str) {
+    inner
+        .room_join_links
+        .write()
+        .retain(|key, _| key.0 != host_id);
+}
+
+fn forget_join_link_if_unused(inner: &Inner, host_id: &str, code: &str) {
+    let me = me(inner);
+    let code = normalize_code(code);
+    let used = inner.rooms.read().values().any(|room| {
+        room.host_id == host_id && room.host_id != me && normalize_code(&room.code) == code
+    });
+    if !used {
+        forget_join_link(inner, host_id, &code);
+    }
+}
+
+fn join_link(
+    code: &str,
+    token: Option<&str>,
+    host: &str,
+    port: u16,
+    relay: Option<&str>,
+) -> String {
+    let mut link = format!("seekplay://join/{code}");
+    let mut params = Vec::new();
+    if let Some(token) = token.filter(|value| !value.is_empty()) {
+        params.push(format!("t={}", urlencoding::encode(token)));
+    }
+    if !host.trim().is_empty() {
+        params.push(format!("h={}", urlencoding::encode(host.trim())));
+    }
+    if port != 0 {
+        params.push(format!("p={port}"));
+    }
+    if let Some(relay) = relay.map(str::trim).filter(|value| !value.is_empty()) {
+        params.push(format!("r={}", urlencoding::encode(relay)));
+    }
+    if !params.is_empty() {
+        link.push('?');
+        link.push_str(&params.join("&"));
+    }
+    link
+}
+
 pub fn is_host(inner: &Inner, room_id: &str) -> bool {
     inner
         .rooms
@@ -226,12 +316,7 @@ pub fn create_room(inner: &Arc<Inner>, config: RoomConfig) -> Result<CreateRoomR
     let token = crate::crypto::random_token(32);
     let room_id = format!("room_{}", uuid::Uuid::new_v4().simple());
     let relay_base = crate::relay::base(inner.as_ref());
-    let relay_param = if relay_base.trim().is_empty() {
-        String::new()
-    } else {
-        format!("&r={}", urlencoding::encode(&relay_base))
-    };
-    let link = format!("seekplay://join/{code}?t={token}&h={host_address}&p={port}{relay_param}");
+    let link = join_link(&code, Some(&token), &host_address, port, Some(&relay_base));
     let created_at = now();
 
     let invite = Invite {
@@ -753,6 +838,15 @@ pub async fn join_room(inner: Arc<Inner>, input: JoinRoomInput) -> Result<JoinRo
         }
     };
 
+    let remembered_link = join_link(
+        &code,
+        parsed.token.as_deref(),
+        &host_address,
+        host_port,
+        Some(&relay_base),
+    );
+    remember_join_link(&inner, &peer_id, &code, remembered_link);
+
     let request_id = format!("join_{}", uuid::Uuid::new_v4().simple());
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
     inner.join_waiters.lock().insert(request_id.clone(), tx);
@@ -774,23 +868,30 @@ pub async fn join_room(inner: Arc<Inner>, input: JoinRoomInput) -> Result<JoinRo
     );
     if !sent {
         inner.join_waiters.lock().remove(&request_id);
+        forget_join_link_if_unused(&inner, &peer_id, &code);
         return Err("The host connection closed before the request was sent".into());
     }
 
-    let first = tokio::time::timeout(Duration::from_secs(20), rx.recv())
-        .await
-        .map_err(|_| {
+    let first = match tokio::time::timeout(Duration::from_secs(20), rx.recv()).await {
+        Ok(Some(first)) => first,
+        Ok(None) => {
             inner.join_waiters.lock().remove(&request_id);
-            "The host did not answer in time".to_string()
-        })?;
-    let Some(first) = first else {
-        inner.join_waiters.lock().remove(&request_id);
-        return Err("The host closed the connection".into());
+            forget_join_link_if_unused(&inner, &peer_id, &code);
+            return Err("The host closed the connection".into());
+        }
+        Err(_) => {
+            inner.join_waiters.lock().remove(&request_id);
+            forget_join_link_if_unused(&inner, &peer_id, &code);
+            return Err("The host did not answer in time".into());
+        }
     };
 
     match first {
         Msg::RoomJoinPending { room_name, .. } => {
             inner.join_waiters.lock().remove(&request_id);
+            // Keep the private link while the host decides. Approval arrives as
+            // a separate RoomJoinResult with a different request ID, and the
+            // guest may also need to reconnect after being admitted.
             Ok(JoinRoomResult {
                 room: placeholder_room(&code, &room_name, &peer_id),
                 needs_approval: true,
@@ -804,18 +905,24 @@ pub async fn join_room(inner: Arc<Inner>, input: JoinRoomInput) -> Result<JoinRo
         } => {
             inner.join_waiters.lock().remove(&request_id);
             if accepted {
-                let room =
-                    room.ok_or_else(|| "The host did not send the room state".to_string())?;
-                Ok(JoinRoomResult {
-                    room,
-                    needs_approval: false,
-                })
+                match room {
+                    Some(room) => Ok(JoinRoomResult {
+                        room,
+                        needs_approval: false,
+                    }),
+                    None => {
+                        forget_join_link_if_unused(&inner, &peer_id, &code);
+                        Err("The host did not send the room state".into())
+                    }
+                }
             } else {
+                forget_join_link_if_unused(&inner, &peer_id, &code);
                 Err(reason.unwrap_or_else(|| "The host declined the request".into()))
             }
         }
         _ => {
             inner.join_waiters.lock().remove(&request_id);
+            forget_join_link_if_unused(&inner, &peer_id, &code);
             Err("The host sent an unexpected response".into())
         }
     }
@@ -917,6 +1024,7 @@ pub fn leave_room(inner: &Arc<Inner>, room_id: &str) -> Result<(), String> {
                 room_id: room_id.to_string(),
             },
         );
+        forget_join_link(inner, &room.host_id, &room.code);
     }
     inner.rooms.write().remove(room_id);
     let mut active = inner.active_room.write();
@@ -998,6 +1106,9 @@ pub fn handle_leave(inner: Arc<Inner>, room_id: &str, peer_id: &str) {
 
 pub fn handle_closed(inner: Arc<Inner>, room_id: &str) {
     let room = inner.rooms.write().remove(room_id);
+    if let Some(room) = &room {
+        forget_join_link(&inner, &room.host_id, &room.code);
+    }
     let mut active = inner.active_room.write();
     if active.as_deref() == Some(room_id) {
         *active = None;
@@ -1956,5 +2067,37 @@ mod tests {
         assert!(parse_join_input("   ").is_err());
         assert!(parse_join_input("https://example.com/join").is_err());
         assert!(parse_join_input("seekplay://other/abc").is_err());
+    }
+
+    #[test]
+    fn join_links_keep_token_host_port_and_relay_for_rejoin() {
+        let link = join_link(
+            "P7QX-42",
+            Some("abc&123"),
+            "192.168.1.5",
+            47820,
+            Some("https://relay.example/ws?tenant=a&b=c"),
+        );
+        let parsed = parse_join_input(&link).unwrap();
+        assert_eq!(parsed.code, "P7QX-42");
+        assert_eq!(parsed.token.as_deref(), Some("abc&123"));
+        assert_eq!(parsed.host, "192.168.1.5");
+        assert_eq!(parsed.port, 47820);
+        assert_eq!(
+            parsed.relay.as_deref(),
+            Some("https://relay.example/ws?tenant=a&b=c")
+        );
+    }
+
+    #[test]
+    fn bare_rejoin_links_keep_only_the_room_code() {
+        let link = join_link("P7QX-42", None, "", 0, None);
+        assert_eq!(link, "seekplay://join/P7QX-42");
+        let parsed = parse_join_input(&link).unwrap();
+        assert_eq!(parsed.code, "P7QX-42");
+        assert!(parsed.token.is_none());
+        assert!(parsed.host.is_empty());
+        assert_eq!(parsed.port, 0);
+        assert!(parsed.relay.is_none());
     }
 }

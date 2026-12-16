@@ -209,11 +209,17 @@ pub async fn refresh_peers(state: State<'_, AppState>) -> Result<AppSnapshot, St
         let Ok((host, port)) = net::parse_address(&address) else {
             continue;
         };
+        if net::address_is_paused(&inner, &host, port)
+            || net::connected_peer_at(&inner, &host, port).is_some()
+        {
+            continue;
+        }
         let target = inner.clone();
+        let placeholder = net::manual_peer_id(&host, port);
         attempts.push(async move {
             let _ = tokio::time::timeout(
                 Duration::from_secs(4),
-                net::connect_addr(target, &host, port, None),
+                net::connect_addr(target, &host, port, Some(&placeholder)),
             )
             .await;
         });
@@ -229,24 +235,31 @@ pub async fn add_manual_peer(
     address: String,
 ) -> Result<AppSnapshot, String> {
     let inner = inner(&state);
-    net::add_manual(&inner, &address)?;
     let (host, port) = net::parse_address(&address)?;
+    // Adding an address is explicit, so it may reconnect a paused peer. If it
+    // already has a live socket, keep that connection instead of replacing it.
+    if let Some(peer_id) = net::connected_peer_at(&inner, &host, port) {
+        inner.paused_peers.write().remove(&peer_id);
+        net::remember_manual_address(&inner, &address)?;
+        inner.emit_state();
+        return Ok(inner.snapshot());
+    }
+    inner
+        .paused_peers
+        .write()
+        .remove(&net::manual_peer_id(&host, port));
+    let placeholder = net::manual_peer_id(&host, port);
     match tokio::time::timeout(
         Duration::from_secs(8),
-        net::connect_addr(inner.clone(), &host, port, None),
+        net::connect_addr(inner.clone(), &host, port, Some(&placeholder)),
     )
     .await
     {
         Ok(Ok(_)) => {}
-        Ok(Err(error)) => {
-            net::remove_manual(&inner, &address);
-            return Err(error);
-        }
-        Err(_) => {
-            net::remove_manual(&inner, &address);
-            return Err("The peer did not answer in time".into());
-        }
+        Ok(Err(error)) => return Err(error),
+        Err(_) => return Err("The peer did not answer in time".into()),
     }
+    net::remember_manual_address(&inner, &address)?;
     inner.emit_state();
     Ok(inner.snapshot())
 }
@@ -636,7 +649,9 @@ pub fn cancel_friend_request(
         let peers = inner.peers.read();
         peers
             .get(&peer_id)
-            .map(|peer| !peer.friend && peer.source == PeerSource::Friend && peer.address.is_empty())
+            .map(|peer| {
+                !peer.friend && peer.source == PeerSource::Friend && peer.address.is_empty()
+            })
             .unwrap_or(false)
     };
     if remove_placeholder {
@@ -646,7 +661,6 @@ pub fn cancel_friend_request(
     inner.emit_state();
     Ok(inner.snapshot())
 }
-
 
 #[tauri::command]
 pub fn remove_friend(state: State<'_, AppState>, peer_id: String) -> Result<AppSnapshot, String> {
@@ -715,8 +729,12 @@ pub fn block_peer(
         peer.blocked = blocked;
     }
     if blocked {
+        if inner.connections.read().contains_key(&peer_id) {
+            net::send_to_sync(&inner, &peer_id, Msg::PresencePaused);
+        }
         inner.connections.write().remove(&peer_id);
         inner.outgoing_requests.write().remove(&peer_id);
+        inner.peer_stats.lock().remove(&peer_id);
         if let Some(entry) = inner.peers.write().get_mut(&peer_id) {
             entry.request_pending = false;
             net::reset_peer_presence(entry);
@@ -727,6 +745,7 @@ pub fn block_peer(
                 .iter()
                 .any(|participant| participant.peer_id == peer_id && participant.role == "host")
         });
+        room::forget_join_links_for_host(&inner, &peer_id);
     }
     inner.persist_friends();
     inner.emit_state();
@@ -1542,7 +1561,16 @@ pub fn clear_history(state: State<'_, AppState>) -> Result<AppSnapshot, String> 
     {
         let active = inner.active_room.read().clone();
         let mut rooms = inner.rooms.write();
+        let removed: Vec<(String, String)> = rooms
+            .iter()
+            .filter(|(id, room)| Some(*id) != active.as_ref() && !room.connected)
+            .map(|(_, room)| (room.host_id.clone(), room.code.clone()))
+            .collect();
         rooms.retain(|id, room| Some(id) == active.as_ref() || room.connected);
+        drop(rooms);
+        for (host_id, code) in removed {
+            room::forget_join_link(&inner, &host_id, &code);
+        }
     }
     {
         let mut transfers = inner.transfers.write();
@@ -1569,6 +1597,7 @@ pub fn clear_history(state: State<'_, AppState>) -> Result<AppSnapshot, String> 
 pub fn reset_local_data(state: State<'_, AppState>) -> Result<AppSnapshot, String> {
     let inner = inner(&state);
     inner.rooms.write().clear();
+    inner.room_join_links.write().clear();
     *inner.active_room.write() = None;
     inner.messages.write().clear();
     inner.activity.write().clear();

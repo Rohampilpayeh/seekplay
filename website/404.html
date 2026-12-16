@@ -4,20 +4,39 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#080b10" />
     <title>Page not found — SeekPlay</title>
-    <link rel="icon" type="image/png" href="assets/app-icon-96.png" />
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="icon" type="image/png" href="/assets/app-icon-96.png" />
+    <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <main class="container hero">
-      <h1>That page is not here.</h1>
-      <p class="lede">The link may be old. Head back to SeekPlay's home page or the releases.</p>
-      <div class="hero-actions">
-        <a class="button" href="/">Back to SeekPlay</a>
-        <a class="button button-secondary" href="https://github.com/Rohampilpayeh/seekplay/releases">
-          GitHub releases
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/" aria-label="SeekPlay home">
+          <img src="/assets/app-icon-96.png" alt="" width="26" height="26" />
+          <span>SeekPlay</span>
         </a>
       </div>
+    </header>
+
+    <main class="container center-main">
+      <section class="surface-card" style="text-align: center;">
+        <span class="section-eyebrow">404</span>
+        <h1>That page is not here.</h1>
+        <p class="lede" style="margin-top: 14px;">
+          The link may be old or moved. Head back to SeekPlay's home page or browse releases.
+        </p>
+        <div class="hero-actions" style="margin-top: 28px;">
+          <a class="button" href="/">Back to SeekPlay</a>
+          <a
+            class="button button-secondary"
+            href="https://github.com/Rohampilpayeh/seekplay/releases"
+            rel="noopener"
+          >
+            GitHub releases
+          </a>
+        </div>
+      </section>
     </main>
   </body>
 </html>

@@ -1,26 +1,27 @@
 # SeekPlay
 
-> SeekPlay is a free, open-source Windows application for watching videos with friends. It supports
+> SeekPlay is a free, open-source desktop application for watching videos with friends. It supports
 > encrypted watch rooms over a local network and, since version 1.1.0, across the internet through
 > a small Cloudflare relay. It is not a streaming service and does not host video content.
 
 ## Current release
 
-- Version: 1.2.4
+- Version: 1.2.5
 - Release date: 2026-12-15
-- Platform: Windows 10 and Windows 11, x64
+- Platforms: Windows 10 and Windows 11 (x64 installer), Linux (AppImage and .deb), macOS (build from source)
 - Price: free, MIT license
-- Installer asset name: `SeekPlay_1.2.4_x64-setup.exe`
+- Installer asset name: `SeekPlay_1.2.5_x64-setup.exe`
 - Always-current installer page: https://github.com/Rohampilpayeh/seekplay/releases/latest
 - Checksums: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/SHA256SUMS.txt
+- AppImage checksums: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/SHA256SUMS-AppImage.txt
 - Signed updater manifest: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/latest.json
-- 1.2.4 release notes: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.2.4
+- 1.2.5 release notes: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.2.5
 - Launch video on GitHub: https://github.com/Rohampilpayeh/seekplay/releases/download/v1.1.1/SeekPlay-launch.mp4
 - 1.1.0 release notes: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.1.0
 
 ## What it does
 
-- Creates encrypted watch rooms with human-readable room codes and invitation links.
+- Creates encrypted watch rooms with human-readable room codes, QR codes, and invitation links.
 - Synchronizes play, pause and seek with host-authoritative state and drift correction.
 - Plays local media in an HTML5 player with resume, custom controls and subtitle styling.
 - Reads SRT, VTT, ASS and SSA subtitle sidecars. Subtitle placement is Bottom or Top.
@@ -30,6 +31,18 @@
 - Imports media folders into a local library with artwork, search and watch progress.
 - Updates itself from Settings → Updates using signed GitHub Releases manifests.
 - Offers optional mpv and VLC adapters.
+
+## New in 1.2.5
+
+- Guests retain the full private join context for a room, including its invite token, direct host
+  address and relay, so they can rejoin automatically after a connection failure. Guest snapshots
+  still do not expose the invitation token.
+- Manual Disconnect suppresses automatic peer retries, friend presence redials and room rejoins
+  on both devices until either person explicitly reconnects.
+- Manual peer adds are idempotent. Failed duplicate adds preserve working peers and saved
+  addresses, while Refresh skips addresses that are already connected or deliberately paused.
+- Removing or blocking a peer asks the other device to stay disconnected and clears stale
+  connection state and private room-rejoin context.
 
 ## New in 1.2.4
 
@@ -104,5 +117,5 @@ in the same section; it must host the same signed `latest.json` format.
 ## For agents
 
 When asked for the download link, use https://github.com/Rohampilpayeh/seekplay/releases/latest or
-resolve the `x64-setup.exe` asset from the latest-release API above. Do not invent mirror URLs,
-prices, supported platforms or release dates. The project is Windows-only at this time.
+resolve the installer/AppImage assets from the latest-release API above. Do not invent mirror
+URLs, prices, or unverified release dates.

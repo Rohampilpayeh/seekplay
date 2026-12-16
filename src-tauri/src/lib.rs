@@ -109,6 +109,7 @@ pub fn run() {
                 activity: RwLock::new(activity),
                 messages: RwLock::new(messages),
                 rooms: RwLock::new(HashMap::new()),
+                room_join_links: RwLock::new(HashMap::new()),
                 active_room: RwLock::new(None),
                 transfers: RwLock::new(Vec::new()),
                 transfer_io: Mutex::new(HashMap::new()),

@@ -98,6 +98,9 @@ pub struct Inner {
     pub activity: RwLock<Vec<ActivityEntry>>,
     pub messages: RwLock<HashMap<String, Vec<ChatMessage>>>,
     pub rooms: RwLock<HashMap<String, Room>>,
+    /// Private join context for guest rooms, keyed by (host peer ID, room code).
+    /// This stays out of Room so invitation tokens never reach guest snapshots.
+    pub room_join_links: RwLock<HashMap<(String, String), String>>,
     pub active_room: RwLock<Option<String>>,
     pub transfers: RwLock<Vec<Transfer>>,
     pub transfer_io: Mutex<HashMap<String, TransferIo>>,
