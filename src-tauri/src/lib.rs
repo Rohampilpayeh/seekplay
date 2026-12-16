@@ -39,12 +39,34 @@ use crate::state::{AppState, Inner, LibraryRuntime, MpvState, NetworkRuntime};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    // WebKitGTK's DMABUF renderer aborts WebKitWebProcess on some Linux GPU
-    // stacks (seen on AMD Stoney + Wayland with fractional scaling). Keep the
-    // safe renderer by default; opt back in with WEBKIT_DISABLE_DMABUF_RENDERER=0.
     #[cfg(target_os = "linux")]
-    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
-        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    {
+        // WebKitGTK's DMABUF renderer aborts WebKitWebProcess on some Linux GPU
+        // stacks (seen on AMD Stoney + Wayland with fractional scaling). Keep
+        // the safe renderer by default; opt out with
+        // WEBKIT_DISABLE_DMABUF_RENDERER=0.
+        if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
+            std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+        }
+        // The AppImage bundles GStreamer libraries but not its plugins, whose
+        // compiled-in path only matches Debian/Ubuntu. Point GStreamer at the
+        // host's plugin directory so WebKit's <video> pipeline works on Arch,
+        // Fedora and friends.
+        if std::env::var_os("GST_PLUGIN_SYSTEM_PATH_1_0").is_none()
+            && std::env::var_os("GST_PLUGIN_SYSTEM_PATH").is_none()
+        {
+            for dir in [
+                "/usr/lib/x86_64-linux-gnu/gstreamer-1.0",
+                "/usr/lib/gstreamer-1.0",
+                "/usr/lib64/gstreamer-1.0",
+            ] {
+                if std::path::Path::new(dir).is_dir() {
+                    std::env::set_var("GST_PLUGIN_SYSTEM_PATH_1_0", dir);
+                    std::env::set_var("GST_PLUGIN_SYSTEM_PATH", dir);
+                    break;
+                }
+            }
+        }
     }
 
     let app = tauri::Builder::default()
