@@ -54,6 +54,13 @@
       type="font/woff2"
       crossorigin
     />
+    <link
+      rel="preload"
+      href="assets/fonts/AtkinsonHyperlegible-Bold.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="preload" href="assets/home.webp" as="image" type="image/webp" />
     <link rel="stylesheet" href="styles.css" />
     <noscript>
@@ -240,7 +247,7 @@
     <header class="site-header">
       <div class="container header-inner">
         <a class="brand" href="#top" aria-label="SeekPlay home">
-          <img src="assets/app-icon-96.png" alt="" width="26" height="26" />
+          <img src="assets/app-icon-96.png" alt="" width="26" height="26" decoding="async" />
           <span>SeekPlay</span>
         </a>
         <button
@@ -484,6 +491,8 @@
           <video
             controls
             preload="none"
+            width="1280"
+            height="720"
             poster="assets/launch-poster.jpg"
             playsinline
           >
