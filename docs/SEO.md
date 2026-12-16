@@ -27,9 +27,10 @@ your Google account.
 1. Open <https://search.google.com/search-console>.
 2. Choose **Add property → URL prefix** and enter
    `https://seekplay.nxxgfwcycvvioyn07.workers.dev/`.
-3. Choose **HTML tag**. Copy the `content` value from the tag (it looks like
-   `AbC123...`). Send that value back, or paste it into the `google-site-verification` meta tag in
-   `website/index.html`, `watch-together.html` and `privacy.html`.
+3. Choose **HTML tag**. The verification meta tag is already in `website/index.html`,
+   `watch-together.html` and `privacy.html` as
+   `hBN9-TvYLzBGSUVr7iDrhVtjUIB74MkzLQUHf3Ujhis`. If Search Console shows a different value, replace
+   it in all three files and redeploy.
 4. Deploy, return to Search Console and click **Verify**.
 5. Open **Sitemaps**, enter `sitemap.xml`, and submit.
 6. Open **URL inspection**, paste the home page URL and click **Request indexing**. Repeat for
