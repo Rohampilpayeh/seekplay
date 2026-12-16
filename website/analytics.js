@@ -22,6 +22,38 @@
     }
   }
 
+  function trackingAllowed() {
+    return !(
+      navigator.doNotTrack === "1" ||
+      window.doNotTrack === "1" ||
+      navigator.globalPrivacyControl === true ||
+      navigator.globalPrivacyControl === "1"
+    );
+  }
+
+  function sendPageView() {
+    if (!trackingAllowed()) return;
+    var body = JSON.stringify({
+      p: window.location.pathname,
+      r: document.referrer ? document.referrer : "",
+    });
+    try {
+      if (navigator.sendBeacon) {
+        var blob = new Blob([body], { type: "application/json" });
+        if (navigator.sendBeacon("/api/hit", blob)) return;
+      }
+      fetch("/api/hit", {
+        method: "POST",
+        body: body,
+        headers: { "content-type": "application/json" },
+        keepalive: true,
+        credentials: "omit",
+      }).catch(function () {});
+    } catch (error) {
+      /* Counting is best effort and must never break the page. */
+    }
+  }
+
   function loadCloudflare() {
     if (!cloudflareToken) return;
     var script = document.createElement("script");
@@ -107,12 +139,11 @@
     document.body.appendChild(banner);
   }
 
+  sendPageView();
   loadCloudflare();
 
   if (!ga4Id) return;
-  if (navigator.doNotTrack === "1" || window.doNotTrack === "1" || navigator.globalPrivacyControl) {
-    return;
-  }
+  if (!trackingAllowed()) return;
 
   var consent = readConsent();
   if (consent === "granted") {

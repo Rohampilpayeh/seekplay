@@ -22,7 +22,8 @@
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\"",
     "prepare:media-tools": "node scripts/prepare-media-tools.mjs",
     "prepare:icons": "node scripts/prepare-icon.mjs && node scripts/make-windows-icon.mjs && node scripts/make-assets.mjs",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "stats": "node scripts/site-stats.mjs"
   },
   "dependencies": {
     "@radix-ui/react-avatar": "^1.3.2",

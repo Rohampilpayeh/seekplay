@@ -6,6 +6,7 @@
     <meta name="application-name" content="SeekPlay" />
     <meta name="author" content="SeekPlay contributors" />
     <meta name="google-site-verification" content="hBN9-TvYLzBGSUVr7iDrhVtjUIB74MkzLQUHf3Ujhis" />
+    <meta name="google-site-verification" content="Mjr5BS-ljj14byI8ODY_BxvJRHdM3p0HuV7LsOgB-qQ" />
     <title>Privacy policy — SeekPlay</title>
     <meta
       name="description"
@@ -184,8 +185,9 @@
         <div class="callout">
           <p>
             <strong>Short version:</strong> the SeekPlay app has no account, no telemetry and no ad
-            tracking. Your videos stay on your device. This website uses cookie-free page counts,
-            and loads Google Analytics only if you choose <em>Allow analytics</em>.
+            tracking. Your videos stay on your device. This website counts page views without
+            cookies or identifiers, and loads Google Analytics only if you choose
+            <em>Allow analytics</em>.
           </p>
         </div>
 
@@ -224,31 +226,43 @@
         </p>
 
         <h2>Analytics</h2>
-        <h3>Cloudflare Web Analytics</h3>
+        <h3>Page views</h3>
         <p>
-          When enabled, Cloudflare Web Analytics provides aggregate page views and performance
-          measurements. It is designed to work without cookies and without identifying individual
-          visitors.
+          This site counts page views with a small first-party endpoint served by the same Worker
+          that serves the site. The browser sends the page path and, if present, the referrer
+          hostname. No cookie, IP address, device fingerprint or visitor identifier is stored, so
+          the numbers are aggregate views and cannot be tied to a person. The records live in a
+          Cloudflare D1 database and are only read by the maintainers.
         </p>
-        <h3>Google Analytics 4</h3>
         <p>
-          Google Analytics 4 is optional and loads only after you choose <em>Allow analytics</em> in
-          the consent banner. If you decline, or if your browser sends Do Not Track or Global
-          Privacy Control, Google Analytics is not loaded. When you allow it, Google receives usage data such as the pages
-          you visit, your approximate location derived from your IP address, and device information.
-          Google Analytics 4 does not store full IP addresses, and we disable Google Signals and ad
-          personalisation. We do not use analytics data for advertising.
+          If your browser sends Do Not Track or Global Privacy Control, no page view is recorded.
+          There is nothing to accept or decline, because no personal data is collected.
+        </p>
+        <h3>Optional Google Analytics 4</h3>
+        <p>
+          Google Analytics 4 is wired but disabled: it loads only if a measurement ID is configured
+          <em>and</em> you choose <em>Allow analytics</em> in the consent banner. If you decline, or
+          if your browser sends Do Not Track or Global Privacy Control, Google Analytics is not
+          loaded. When enabled and allowed, Google receives the pages you visit, an approximate
+          location derived from your IP address, and device information. Google Analytics 4 does
+          not store full IP addresses, and we disable Google Signals and ad personalisation.
         </p>
         <p>
           Your choice is stored in your browser's local storage under
           <code>seekplay-analytics-consent</code>. You can change it at any time by clearing site
-          data for this domain; the banner will appear again on your next visit.
+          data for this domain.
+        </p>
+        <h3>Cloudflare Web Analytics</h3>
+        <p>
+          If a Cloudflare Web Analytics token is configured, the site also loads Cloudflare's
+          cookie-free beacon for aggregate page views and performance measurements. It does not
+          identify individual visitors.
         </p>
 
         <h2>Legal bases and retention</h2>
         <p>
           Where the GDPR applies, we rely on legitimate interests for serving the website securely
-          and measuring aggregate, cookie-free usage, and on your consent for Google Analytics.
+          and for aggregate, cookie-free page counting, and on your consent for Google Analytics.
           Cloudflare and Google retain technical and analytics data according to their own
           retention schedules. Local settings and consent choices remain in your browser until you
           clear them.

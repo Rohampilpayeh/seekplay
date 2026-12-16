@@ -16,8 +16,11 @@ things that need a human with account access, plus the exact values to paste.
 - A content page (`/watch-together`) targeting "watch videos together", "watch party app" and
   "without a VPN".
 - IndexNow key file: `62e1b219d1b53918ed055a2ead81bca7.txt` (site root). Do not delete it.
-- Analytics scaffold: `analytics-config.js` + `analytics.js` + consent banner. Nothing loads until
-  an ID is added.
+- Search Console: URL-prefix property verified with the HTML tag
+  `Mjr5BS-ljj14byI8ODY_BxvJRHdM3p0HuV7LsOgB-qQ`, sitemap submitted.
+- First-party analytics: `worker/index.js` records page views in D1 (`hits` table) through
+  `POST /api/hit`. No cookies, IP addresses or identifiers. Read it with `npm run stats`.
+- Optional Google Analytics 4 and Cloudflare Web Analytics loaders stay dormant until an ID is set.
 
 ## 1. Google Search Console (5 minutes)
 
@@ -27,45 +30,72 @@ your Google account.
 1. Open <https://search.google.com/search-console>.
 2. Choose **Add property → URL prefix** and enter
    `https://seekplay.nxxgfwcycvvioyn07.workers.dev/`.
-3. Choose **HTML tag**. The verification meta tag is already in `website/index.html`,
-   `watch-together.html` and `privacy.html` as
-   `hBN9-TvYLzBGSUVr7iDrhVtjUIB74MkzLQUHf3Ujhis`. If Search Console shows a different value, replace
-   it in all three files and redeploy.
+3. Choose **HTML tag**. Two verification tags are already in `website/index.html`,
+   `watch-together.html` and `privacy.html`: `Mjr5BS-ljj14byI8ODY_BxvJRHdM3p0HuV7LsOgB-qQ` (the
+   verified property) and `hBN9-TvYLzBGSUVr7iDrhVtjUIB74MkzLQUHf3Ujhis`. If Search Console shows a
+   different value, add it to all three files and redeploy.
 4. Deploy, return to Search Console and click **Verify**.
-5. Open **Sitemaps**, enter `sitemap.xml`, and submit.
+5. Open **Sitemaps**, enter `sitemap.xml`, and submit. A fresh property may show "Couldn't fetch"
+   for a day; the file is served as `application/xml` and is referenced from `robots.txt`.
 6. Open **URL inspection**, paste the home page URL and click **Request indexing**. Repeat for
-   `/watch-together` and `/privacy`.
+   `/watch-together` and `/privacy`. Google allows roughly ten indexing requests per day; a quota
+   error means try again tomorrow.
 
 After verification, the Pages report shows which pages are indexed and the Performance report shows
 the queries that found the site.
 
-## 2. Google Analytics 4
+## 2. Reading the analytics
 
-1. Open <https://analytics.google.com> and create a property for SeekPlay.
-2. Add a **Web** data stream with the site URL.
-3. Copy the **Measurement ID** (`G-XXXXXXXXXX`).
-4. Put it in `website/analytics-config.js`:
+Every page sends one beacon to `POST /api/hit` with the path and the referrer hostname. The Worker
+writes it to the D1 database as a count per day, path and referrer. No cookies, IP addresses or
+visitor identifiers are stored, so the numbers are page views, not people.
 
-   ```js
-   window.SEEKPLAY_ANALYTICS = {
-     cloudflare: "",
-     ga4: "G-XXXXXXXXXX",
-   };
-   ```
+```sh
+npm run stats                # last 30 days
+npm run stats -- --days 7    # last week
+```
 
-5. Deploy. The consent banner appears automatically; Google Analytics loads only after
-   **Allow analytics**. The policy at `/privacy` already describes this.
+The token lives in the `STATS_TOKEN` Worker secret. Locally it can be kept in
+`.stats-token.local` (`STATS_TOKEN=...`, git-ignored) or exported as an environment variable. The
+raw report is also available at:
 
-Do not add the GA4 snippet directly to the HTML: the consent logic and CSP are already wired for
-`analytics.js`.
+```sh
+curl -sS "https://seekplay.nxxgfwcycvvioyn07.workers.dev/api/stats?days=30" \
+  -H "Authorization: Bearer $STATS_TOKEN"
+```
 
-## 3. Cloudflare Web Analytics
+Rotate the token with `npx wrangler secret put STATS_TOKEN`. Requests without the token get `401`.
 
-1. Open the Cloudflare dashboard → **Web Analytics** → **Add a site**.
-2. Enter the `workers.dev` hostname (or the custom domain later).
-3. Copy the token from the JS snippet.
-4. Put it in `website/analytics-config.js` as `cloudflare: "<token>"`.
-5. Deploy. The beacon is cookie-free and does not need consent.
+If the counter ever needs a reset:
+
+```sh
+npx wrangler d1 execute seekplay-analytics --remote --command "DELETE FROM hits;"
+```
+
+## 3. Optional third-party analytics
+
+Google Analytics 4 and Cloudflare Web Analytics are both still wired in `analytics.js`, but they
+load nothing until an ID is configured in `analytics-config.js`.
+
+**Google Analytics is not reachable from this network.** `analytics.google.com` and
+`tagmanager.google.com` return HTTP 403 here (Google does not serve Analytics in some regions,
+including Iran), so a property cannot be created from this machine. If it is needed later, run the
+setup from a supported network, then paste the measurement ID:
+
+```js
+window.SEEKPLAY_ANALYTICS = {
+  cloudflare: "",
+  ga4: "G-XXXXXXXXXX",
+};
+```
+
+Deploy afterwards. The consent banner appears by itself and Google Analytics loads only after
+**Allow analytics**.
+
+**Cloudflare Web Analytics** needs a dashboard login. Add the site under Web Analytics, copy the
+token from the JS snippet and put it in `analytics-config.js` as `cloudflare: "<token>"`. The beacon
+is cookie-free and does not need consent. The current Wrangler OAuth token has no analytics scope,
+so this cannot be done through the API without logging in to the dashboard.
 
 ## 4. Bing Webmaster Tools and IndexNow
 
@@ -148,7 +178,11 @@ Each page should have a unique title, description, `Article` + `FAQPage` schema,
 | `website/sitemap.xml` | Indexable URLs |
 | `website/llms.txt` | Short AI context |
 | `website/llms-full.txt` | Full AI context |
-| `website/analytics-config.js` | Cloudflare and GA4 IDs |
-| `website/analytics.js` | Consent banner and loaders |
+| `website/analytics-config.js` | Optional Cloudflare and GA4 IDs |
+| `website/analytics.js` | Page-view beacon, consent banner and optional loaders |
+| `worker/index.js` | Static asset server plus `/api/hit` and `/api/stats` |
+| `worker/schema.sql` | D1 `hits` table |
+| `wrangler.jsonc` | Worker entry, assets binding, D1 binding |
+| `scripts/site-stats.mjs` | `npm run stats` report |
 | `website/watch-together.html` | Main SEO content page |
 | `website/privacy.html` | Privacy policy and analytics disclosure |

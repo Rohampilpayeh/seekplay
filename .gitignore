@@ -48,3 +48,6 @@ skills-lock.json
 !.dev.vars.example
 .env*
 !.env.example
+
+# Local analytics token
+.stats-token.local

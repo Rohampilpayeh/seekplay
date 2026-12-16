@@ -104,8 +104,9 @@
 ## Privacy and security model
 
 - No account is required. The desktop app sends no telemetry and does no AI processing. The website
-  uses cookie-free Cloudflare Web Analytics and loads Google Analytics only after explicit consent.
-  See https://seekplay.nxxgfwcycvvioyn07.workers.dev/privacy.
+  counts page views with a first-party endpoint that stores no cookies, IP addresses or visitor
+  identifiers. Google Analytics is disabled unless explicitly configured and consented to. See
+  https://seekplay.nxxgfwcycvvioyn07.workers.dev/privacy.
 - Peers authenticate with Ed25519 identities and encrypted sessions (X25519, HKDF-SHA256,
   ChaCha20-Poly1305).
 - Media stays on the user's device and is served over loopback HTTP with a per-run token.

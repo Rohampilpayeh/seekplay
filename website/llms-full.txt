@@ -79,8 +79,10 @@ room state or media.
   host approval and/or a password.
 - Shareable friend links contain a peer ID, not an invitation token.
 
-The website uses cookie-free Cloudflare Web Analytics and loads Google Analytics only after explicit
-consent. The full policy is at https://seekplay.nxxgfwcycvvioyn07.workers.dev/privacy.
+The website counts page views with a first-party endpoint on its own Worker. It stores no cookies,
+IP addresses or visitor identifiers, and respects Do Not Track and Global Privacy Control. Google
+Analytics is disabled unless explicitly configured and consented to. The full policy is at
+https://seekplay.nxxgfwcycvvioyn07.workers.dev/privacy.
 
 ## Limitations
 
