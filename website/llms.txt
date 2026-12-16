@@ -7,7 +7,7 @@
 ## Current release
 
 - Version: 1.2.5
-- Release date: 2026-12-15
+- Release date: 2026-12-16
 - Platforms: Windows 10 and Windows 11 (x64 installer), Linux (AppImage and .deb), macOS (build from source)
 - Price: free, MIT license
 - Installer asset name: `SeekPlay_1.2.5_x64-setup.exe`

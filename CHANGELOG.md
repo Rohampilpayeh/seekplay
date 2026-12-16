@@ -3,7 +3,7 @@
 All notable changes to SeekPlay are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
 
-## [1.2.5] - 2026-12-15
+## [1.2.5] - 2026-12-16
 
 ### Fixed
 
