@@ -33,7 +33,7 @@ function normaliseReferrer(value) {
     const host = new URL(value).hostname.toLowerCase().replace(/^www\./, "");
     if (!host || host.endsWith("workers.dev")) return "";
     return host.slice(0, MAX_REFERRER);
-  } catch (error) {
+  } catch {
     return "";
   }
 }
@@ -53,7 +53,7 @@ async function recordHit(request, env) {
   if (request.method === "POST") {
     try {
       payload = await request.json();
-    } catch (error) {
+    } catch {
       payload = {};
     }
   } else {
@@ -75,7 +75,7 @@ async function recordHit(request, env) {
     )
       .bind(day, path, referrer)
       .run();
-  } catch (error) {
+  } catch {
     return json({ ok: false, error: "write failed" }, 500);
   }
 

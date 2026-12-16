@@ -9,6 +9,21 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
+    files: ["worker/**/*.js"],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: "module",
+      globals: {
+        Blob: "readonly",
+        Request: "readonly",
+        Response: "readonly",
+        URL: "readonly",
+        console: "readonly",
+        fetch: "readonly",
+      },
+    },
+  },
+  {
     files: ["src/**/*.{ts,tsx}", "*.config.ts"],
     languageOptions: {
       ecmaVersion: 2022,
