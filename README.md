@@ -49,14 +49,14 @@ Each release also publishes SHA-256 checksums. To verify a download:
 
 **Windows (PowerShell):**
 ```powershell
-Get-FileHash .\SeekPlay_1.2.6_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\SeekPlay_1.2.7_x64-setup.exe -Algorithm SHA256
 ```
 
 **Linux:**
 ```bash
-sha256sum SeekPlay_1.2.6_amd64.AppImage
+sha256sum SeekPlay_1.2.7_amd64.AppImage
 # or
-sha256sum SeekPlay_1.2.6_amd64.deb
+sha256sum SeekPlay_1.2.7_amd64.deb
 ```
 
 Compare the result with the matching line in the release's `SHA256SUMS.txt` before running the

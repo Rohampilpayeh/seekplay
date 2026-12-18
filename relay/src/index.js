@@ -17,6 +17,17 @@ const MAX_GUESTS = 32;
 const CONTROL_GRACE_MS = 5 * 60 * 1000;
 
 export default {
+  // Keep the primary Node relay (Render free tier) warm. The app defaults to
+  // that relay because some networks cannot upload to workers.dev; this Worker
+  // remains available as a self-hosted/manual alternative.
+  async scheduled(_event, _env, ctx) {
+    ctx.waitUntil(
+      fetch("https://seekplay-relay.onrender.com/health", {
+        headers: { "user-agent": "seekplay-relay-keepalive" },
+      }).catch(() => undefined),
+    );
+  },
+
   async fetch(request, env) {
     const url = new URL(request.url);
 

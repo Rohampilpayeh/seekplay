@@ -3,6 +3,27 @@
 All notable changes to SeekPlay are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
 
+## [1.2.7] - 2026-12-18
+
+### Fixed
+
+- **Photos and shared video now arrive in relayed rooms.** The relay transport splits large
+  binary streams into bounded WebSocket messages instead of one oversized frame, so attachments
+  load and the host's video keeps streaming to the guest instead of stalling after the first few
+  kilobytes.
+- **Closed relay streams end immediately.** Text control notices on data channels (`peer_closed`,
+  `error`, `closed`) now terminate the stream instead of waiting for a socket close that some
+  proxies never forward.
+- **Relayed data channels stay binary-only.** Text frames are reserved for relay control, so
+  control notices can never be mistaken for protocol data.
+
+### Changed
+
+- The default public relay points at the Node relay service at
+  `https://seekplay-relay.onrender.com`, kept warm by a scheduled health check instead of the
+  Cloudflare Worker path that stalled large uploads on some networks. The Cloudflare Worker
+  relay remains available for manual or self-hosted use.
+
 ## [1.2.6] - 2026-12-16
 
 ### Fixed

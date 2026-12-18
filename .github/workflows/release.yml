@@ -51,13 +51,12 @@ jobs:
             Download the `.exe` installer below for Windows 10/11 x64. FFmpeg and FFprobe are
             included; no separate media-tool installation is required.
 
-            **What's new in 1.2.6:** relayed rooms no longer drop after one missed heartbeat
-            reply. Connection liveness now uses the most recent valid pong, and ping replies,
-            timeouts and metrics are scoped to the active socket so an older connection cannot
-            tear down its replacement. Queued friend request IDs survive transient disconnects,
-            so responses complete instead of requests being redelivered forever. The Cloudflare
-            relay also acknowledges WebSocket close frames correctly. Both devices should update
-            for the heartbeat fix. See `CHANGELOG.md` for the full list.
+            **What's new in 1.2.7:** photos, attachments and shared video now stream reliably in
+            relayed rooms. Large binary streams are split into bounded WebSocket messages instead of
+            one oversized frame, and relay control notices for a closed peer or relay error end the
+            stream immediately. The default public relay is a Node service kept warm by a scheduled
+            health check. Both devices should update so relayed media and reconnects work.
+            See `CHANGELOG.md` for the full list.
 
             The signed updater manifest (`latest.json`) and signature are published alongside the
             installer. SeekPlay 1.1.0 and later can check Settings → Updates and install new signed
@@ -145,13 +144,12 @@ jobs:
             Download the AppImage or `.deb` package below for Linux x64. FFmpeg and FFprobe are
             included; no separate media-tool installation is required.
 
-            **What's new in 1.2.6:** relayed rooms no longer drop after one missed heartbeat
-            reply. Connection liveness now uses the most recent valid pong, and ping replies,
-            timeouts and metrics are scoped to the active socket so an older connection cannot
-            tear down its replacement. Queued friend request IDs survive transient disconnects,
-            so responses complete instead of requests being redelivered forever. The Cloudflare
-            relay also acknowledges WebSocket close frames correctly. Both devices should update
-            for the heartbeat fix. See `CHANGELOG.md` for the full list.
+            **What's new in 1.2.7:** photos, attachments and shared video now stream reliably in
+            relayed rooms. Large binary streams are split into bounded WebSocket messages instead of
+            one oversized frame, and relay control notices for a closed peer or relay error end the
+            stream immediately. The default public relay is a Node service kept warm by a scheduled
+            health check. Both devices should update so relayed media and reconnects work.
+            See `CHANGELOG.md` for the full list.
 
             The signed updater manifest (`latest.json`) and signature are published alongside the
             packages. SeekPlay 1.1.0 and later can check Settings → Updates and install new signed

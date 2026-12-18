@@ -8,16 +8,16 @@
 
 ## Current release
 
-- Version: 1.2.6
+- Version: 1.2.7
 - Release date: 2026-12-16
 - Platforms: Windows 10 and Windows 11 (x64 installer), Linux (AppImage and .deb), macOS (build from source)
 - Price: free, MIT license
-- Installer asset name: `SeekPlay_1.2.6_x64-setup.exe`
+- Installer asset name: `SeekPlay_1.2.7_x64-setup.exe`
 - Always-current installer page: https://github.com/Rohampilpayeh/seekplay/releases/latest
 - Checksums: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/SHA256SUMS.txt
 - AppImage checksums: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/SHA256SUMS-AppImage.txt
 - Signed updater manifest: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/latest.json
-- 1.2.6 release notes: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.2.6
+- 1.2.7 release notes: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.2.7
 - Launch video on GitHub: https://github.com/Rohampilpayeh/seekplay/releases/download/v1.1.1/SeekPlay-launch.mp4
 - 1.1.0 release notes: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.1.0
 
@@ -34,15 +34,16 @@
 - Updates itself from Settings → Updates using signed GitHub Releases manifests.
 - Offers optional mpv and VLC adapters.
 
-## New in 1.2.6
+## New in 1.2.7
 
-- Relay connections use the most recent valid heartbeat reply for liveness, so one lost pong no
-  longer disconnects a healthy room 15 seconds later.
-- Heartbeats are scoped to the active socket, preventing stale connections from affecting their
-  replacements.
-- Queued friend request IDs survive reconnects, so responses complete instead of requests being
-  redelivered indefinitely.
-- The Cloudflare relay acknowledges WebSocket closing handshakes correctly.
+- Relay transport now splits large binary frames into bounded WebSocket messages, so photos,
+  attachments and remote video playback no longer stall in relayed rooms.
+- Relay control messages (peer closed, relay error, closed) end the stream immediately instead of
+  waiting for a proxy to forward a socket close.
+- The default public relay is a Node service kept warm by a five-minute scheduled health check,
+  avoiding cold-start waits and networks that cannot upload to the Cloudflare Worker path.
+- Relay heartbeat handling keeps the most recent valid pong per active socket, so an isolated lost
+  reply does not disconnect a healthy room.
 
 ## New in 1.2.5
 

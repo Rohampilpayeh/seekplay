@@ -28,11 +28,16 @@ use crate::state::Inner;
 /// A release build can override this with `SEEKPLAY_RELAY_URL` at compile time.
 pub const DEFAULT_RELAY_URL: &str = match option_env!("SEEKPLAY_RELAY_URL") {
     Some(value) => value,
-    None => "https://seekplay-relay.nxxgfwcycvvioyn07.workers.dev",
+    None => "https://seekplay-relay.onrender.com",
 };
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 const STREAM_BUFFER: usize = 256 * 1024;
+/// Keep each WebSocket frame bounded.
+///
+/// Splitting the byte stream into moderate messages keeps one large protocol
+/// frame (for example a film chunk) from monopolizing the socket. The relay
+/// forwards opaque frames in order, so this is transparent to the protocol.
 const CHUNK: usize = 64 * 1024;
 
 /// The relay base URL for this install: the user setting, or the public relay.
@@ -217,6 +222,28 @@ async fn connect_stream(
                         break;
                     }
                     let _ = relay_write.flush().await;
+                }
+                Some(Ok(Message::Text(text))) => {
+                    // SeekPlay's protocol is binary on data channels, so text is
+                    // reserved for relay control: join errors or a peer disconnect
+                    // notice. Some proxies do not pass a server-initiated close
+                    // through, so these messages are what ends the stream promptly.
+                    let value = serde_json::from_str::<serde_json::Value>(&text).ok();
+                    let kind = value
+                        .as_ref()
+                        .and_then(|value| value.get("type"))
+                        .and_then(|value| value.as_str())
+                        .unwrap_or_default()
+                        .to_string();
+                    if let Some(inner) = &read_inner {
+                        inner.log(
+                            "debug",
+                            format!("Relay {read_label} control message: {text}"),
+                        );
+                    }
+                    if matches!(kind.as_str(), "error" | "peer_closed" | "closed") {
+                        break;
+                    }
                 }
                 Some(Ok(Message::Close(frame))) => {
                     if let Some(inner) = &read_inner {
@@ -894,5 +921,83 @@ mod tests {
 
         client.await.expect("client task");
         server.abort();
+    }
+
+    /// A full-size protocol frame (for example a film chunk) must survive the
+    /// public relay in both directions. Run with `--ignored`.
+    #[tokio::test]
+    #[ignore = "uses the public relay"]
+    async fn large_payload_crosses_the_public_relay() {
+        let base = DEFAULT_RELAY_URL;
+        let code = crate::crypto::random_code();
+        let key = crate::crypto::random_token(16);
+
+        let control_url = ws_url(base, &[("room", &code), ("role", "control"), ("key", &key)]);
+        let (mut control, _) = tokio_tungstenite::connect_async(control_url)
+            .await
+            .expect("control connection");
+        let (slot_tx, slot_rx) = tokio::sync::oneshot::channel::<String>();
+        tokio::spawn(async move {
+            while let Some(Ok(Message::Text(text))) = control.next().await {
+                let Ok(value) = serde_json::from_str::<serde_json::Value>(&text) else {
+                    continue;
+                };
+                if value.get("type").and_then(|value| value.as_str()) != Some("guest") {
+                    continue;
+                }
+                if let Some(slot) = value.get("slot").and_then(|value| value.as_str()) {
+                    let _ = slot_tx.send(slot.to_string());
+                    return;
+                }
+            }
+        });
+
+        let guest_url = ws_url(base, &[("room", &code), ("role", "guest"), ("token", "")]);
+        let mut guest = connect_stream(&guest_url, None)
+            .await
+            .expect("guest stream");
+        let slot = tokio::time::timeout(Duration::from_secs(15), slot_rx)
+            .await
+            .expect("slot notification timed out")
+            .expect("slot notification");
+        let host_url = ws_url(
+            base,
+            &[
+                ("room", &code),
+                ("role", "host"),
+                ("slot", &slot),
+                ("token", ""),
+            ],
+        );
+        let mut host = connect_stream(&host_url, None).await.expect("host stream");
+
+        let payload: Vec<u8> = (0..512 * 1024).map(|index| (index % 251) as u8).collect();
+        let expected = payload.clone();
+        let sender = tokio::spawn(async move {
+            guest.write_all(&payload).await.expect("guest write");
+            guest.flush().await.expect("guest flush");
+            let mut reply = vec![0u8; 64 * 1024];
+            guest
+                .read_exact(&mut reply)
+                .await
+                .expect("guest read reply");
+            reply
+        });
+
+        let mut received = vec![0u8; expected.len()];
+        tokio::time::timeout(Duration::from_secs(30), host.read_exact(&mut received))
+            .await
+            .expect("host read timed out")
+            .expect("host read");
+        assert_eq!(received, expected);
+
+        let reply = vec![7u8; 64 * 1024];
+        host.write_all(&reply).await.expect("host write");
+        host.flush().await.expect("host flush");
+        let got_reply = tokio::time::timeout(Duration::from_secs(30), sender)
+            .await
+            .expect("guest timed out")
+            .expect("guest task");
+        assert_eq!(got_reply, reply);
     }
 }

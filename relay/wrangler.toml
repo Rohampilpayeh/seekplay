@@ -13,3 +13,8 @@ new_sqlite_classes = ["RelayRoom"]
 
 [observability]
 enabled = true
+
+[triggers]
+# Render free instances sleep after inactivity; a request every five minutes
+# keeps the primary relay responsive without requiring a paid plan.
+crons = ["*/5 * * * *"]

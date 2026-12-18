@@ -21,21 +21,29 @@ not bypass DRM. It is built with Tauri and React and is licensed under the MIT l
 
 ## Current release
 
-- Version: 1.2.6
+- Version: 1.2.7
 - Release date: 2026-12-16
 - Windows 10 and Windows 11 (x64 installer)
 - Linux (AppImage and .deb)
 - macOS (build from source; no prebuilt package yet)
 - Price: free, MIT license
-- Installer asset: `SeekPlay_1.2.6_x64-setup.exe`
+- Installer asset: `SeekPlay_1.2.7_x64-setup.exe`
 - Always-current download: https://github.com/Rohampilpayeh/seekplay/releases/latest
-- Release notes: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.2.6
+- Release notes: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.2.7
 - Checksums: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/SHA256SUMS.txt
 - AppImage checksums: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/SHA256SUMS-AppImage.txt
 - Signed updater manifest: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/latest.json
 
 The Windows installer is not Authenticode-signed yet, so SmartScreen may show an unknown-publisher
 warning. Users should verify SHA-256 checksums before running it.
+
+## New in 1.2.7
+
+- Relay transport splits large binary frames into bounded WebSocket messages, fixing stalled
+  photos, attachments and remote video playback in relayed rooms.
+- Relay control messages end the data stream immediately when a peer disconnects or the relay
+  reports an error.
+- The default public relay is a Node service kept warm by a scheduled five-minute health check.
 
 ## How a watch party works
 
