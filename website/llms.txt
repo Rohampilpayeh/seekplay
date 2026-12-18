@@ -2,14 +2,14 @@
 
 > SeekPlay is a free, open-source desktop application for watching videos with friends. It supports
 > encrypted watch rooms over a local network and, since version 1.1.0, across the internet through
-> a small Cloudflare relay. It is not a streaming service and does not host video content.
+> a small relay service. It is not a streaming service and does not host video content.
 >
 > Full context for assistants: https://seekplay.nxxgfwcycvvioyn07.workers.dev/llms-full.txt
 
 ## Current release
 
 - Version: 1.2.7
-- Release date: 2026-12-16
+- Release date: 2026-12-18
 - Platforms: Windows 10 and Windows 11 (x64 installer), Linux (AppImage and .deb), macOS (build from source)
 - Price: free, MIT license
 - Installer asset name: `SeekPlay_1.2.7_x64-setup.exe`
@@ -93,7 +93,7 @@
 ## New in 1.1.0
 
 - Internet rooms: if a room code is not found on the local network, SeekPlay connects through a
-  Cloudflare relay. No port forwarding or VPN is required.
+  relay service. No port forwarding or VPN is required.
 - The relay only forwards the already-encrypted peer stream and cannot read chats, files, room
   state or media.
 - Invitation links include the host's relay URL.

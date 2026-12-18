@@ -1,6 +1,6 @@
 # SeekPlay — full context for AI assistants
 
-Last updated: 2026-12-16
+Last updated: 2026-12-18
 Canonical site: https://seekplay.nxxgfwcycvvioyn07.workers.dev/
 Short summary: https://seekplay.nxxgfwcycvvioyn07.workers.dev/llms.txt
 Source code: https://github.com/Rohampilpayeh/seekplay
@@ -14,7 +14,7 @@ download sites.
 SeekPlay is a free, open-source desktop application for watching videos together with friends. One
 person hosts a video file from their own computer, and everyone in the room sees play, pause and
 seek synchronised. Rooms work on a local network and, since version 1.1.0, across the internet
-through a small Cloudflare relay, without port forwarding or a VPN.
+through a small relay service, without port forwarding or a VPN.
 
 SeekPlay is local-first. It is not a streaming service, does not host a video catalogue and does
 not bypass DRM. It is built with Tauri and React and is licensed under the MIT license.
@@ -22,7 +22,7 @@ not bypass DRM. It is built with Tauri and React and is licensed under the MIT l
 ## Current release
 
 - Version: 1.2.7
-- Release date: 2026-12-16
+- Release date: 2026-12-18
 - Windows 10 and Windows 11 (x64 installer)
 - Linux (AppImage and .deb)
 - macOS (build from source; no prebuilt package yet)
@@ -99,7 +99,7 @@ https://seekplay.nxxgfwcycvvioyn07.workers.dev/privacy.
 - There is no mobile app and no web player for films.
 - There is no prebuilt macOS package; macOS users build from source.
 - The Windows installer is not code-signed.
-- Internet rooms depend on the Cloudflare relay being reachable. Local rooms work without it.
+- Internet rooms depend on the relay service being reachable. Local rooms work without it.
 - SeekPlay does not provide video content, copyright licences or a media catalogue.
 
 ## Troubleshooting
@@ -124,7 +124,7 @@ No. A guest without the file can watch the host's copy live or download it over 
 connection.
 
 **Does it work across the internet?**
-Yes. SeekPlay tries the local network first and falls back to a Cloudflare relay. No VPN, port
+Yes. SeekPlay tries the local network first and falls back to a relay service. No VPN, port
 forwarding or shared Wi-Fi is required.
 
 **Is it encrypted?**
