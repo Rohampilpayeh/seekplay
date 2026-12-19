@@ -1536,6 +1536,7 @@ pub fn save_pasted_image(
     crate::media::save_pasted_image(&inner, &name, &base64)
 }
 
+#[cfg(mobile)]
 fn update_unavailable() -> UpdateInfo {
     UpdateInfo {
         error: Some("SeekPlay updates itself on desktop. On this device, install new versions from the release page.".into()),
@@ -1551,7 +1552,7 @@ pub async fn check_update(
     let inner = inner(&state);
     #[cfg(desktop)]
     {
-        return crate::updater::check(inner, channel).await;
+        crate::updater::check(inner, channel).await
     }
     #[cfg(mobile)]
     {
@@ -1565,7 +1566,7 @@ pub async fn download_update(state: State<'_, AppState>) -> Result<UpdateInfo, S
     let inner = inner(&state);
     #[cfg(desktop)]
     {
-        return crate::updater::download(inner).await;
+        crate::updater::download(inner).await
     }
     #[cfg(mobile)]
     {
@@ -1579,7 +1580,7 @@ pub async fn install_update(state: State<'_, AppState>) -> Result<(), String> {
     let inner = inner(&state);
     #[cfg(desktop)]
     {
-        return crate::updater::install(inner).await;
+        crate::updater::install(inner).await
     }
     #[cfg(mobile)]
     {
