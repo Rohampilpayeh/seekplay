@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { SettingRow } from "@/components/shared/layout-bits";
 import { useAppStore } from "@/store/app";
-import { api, isDesktop } from "@/services/bridge";
+import { api, isDesktop, isMobilePlatform } from "@/services/bridge";
 import { SettingsSection, SettingDivider, SettingFootnote } from "./shared";
 
 export function ChatSettings() {
@@ -163,6 +163,8 @@ export function ChatSettings() {
             <span className="text-xs text-muted-foreground">MB</span>
           </div>
         </SettingRow>
+        {!isMobilePlatform ? (
+          <>
         <SettingDivider />
         <div className="py-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -196,12 +198,12 @@ export function ChatSettings() {
                     <Trash2 />
                   </Button>
                 </>
-              ) : (
+              ) : !isMobilePlatform ? (
                 <Button variant="secondary" size="xs" onClick={() => void chooseFolder()}>
                   <FolderOpen />
                   Choose folder
                 </Button>
-              )}
+              ) : null}
             </div>
           </div>
           <p className="mt-2 text-2xs text-muted-foreground">
@@ -209,6 +211,8 @@ export function ChatSettings() {
             exists, SeekPlay appends a number instead of overwriting it.
           </p>
         </div>
+          </>
+        ) : null}
       </SettingsSection>
 
       <SettingsSection

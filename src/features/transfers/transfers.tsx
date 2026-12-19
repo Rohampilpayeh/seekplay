@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge, EmptyState, IconTile, Progress } from "@/components/ui/primitives";
 import { useAppStore } from "@/store/app";
-import { api } from "@/services/bridge";
+import { api, isMobilePlatform } from "@/services/bridge";
 import { cn, formatBytes, formatRelativeTime } from "@/lib/utils";
 import type { Transfer } from "@/types";
 
@@ -70,18 +70,20 @@ export function TransfersPage() {
         title="Transfers"
         description="Files move directly between peers, in chunks, with integrity checks. Nothing passes through a server."
         actions={
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              const destination = snapshot.settings.chat.downloadDir;
-              if (destination) void api.openPath(destination);
-              else navigate("/settings/chat");
-            }}
-          >
-            <FolderOpen />
-            Downloads folder
-          </Button>
+          !isMobilePlatform ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                const destination = snapshot.settings.chat.downloadDir;
+                if (destination) void api.openPath(destination);
+                else navigate("/settings/chat");
+              }}
+            >
+              <FolderOpen />
+              Downloads folder
+            </Button>
+          ) : undefined
         }
       />
 
@@ -350,7 +352,7 @@ function TransferRow({
             <RefreshCw className="size-3.5" />
           </Button>
         ) : null}
-        {transfer.state === "completed" && transfer.destination ? (
+        {!isMobilePlatform && transfer.state === "completed" && transfer.destination ? (
           <>
             <Button
               variant="ghost"

@@ -46,30 +46,40 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseName: "SeekPlay ${{ github.ref_name }}"
           releaseBody: |
-            SeekPlay ${{ github.ref_name }} for Windows.
+            SeekPlay ${{ github.ref_name }}.
 
-            Download the `.exe` installer below for Windows 10/11 x64. FFmpeg and FFprobe are
-            included; no separate media-tool installation is required.
+            Downloads:
+            - **Windows 10/11 (x64):** `SeekPlay_*_x64-setup.exe` below. FFmpeg and FFprobe are
+              included; no separate media-tool installation is required.
+            - **Linux (x64):** `.AppImage` or `.deb` from the same release.
+            - **Android 7.0+ (arm64):** `SeekPlay_*_arm64.apk` from the same release. Sideload it on
+              the phone and allow installing unknown apps when prompted.
 
-            **What's new in 1.2.7:** photos, attachments and shared video now stream reliably in
-            relayed rooms. Large binary streams are split into bounded WebSocket messages instead of
-            one oversized frame, and relay control notices for a closed peer or relay error end the
-            stream immediately. The default public relay is a Node service kept warm by a scheduled
-            health check. Both devices should update so relayed media and reconnects work.
-            See `CHANGELOG.md` for the full list.
+            **What's new in 1.3.0:** SeekPlay now has an Android app (beta) with a touch-friendly
+            mobile UI that respects system bars and the keyboard, and an adaptive launcher icon.
+            Imported videos stay in the app's private storage; external players, tray, launch at
+            startup, film downloads and in-app updates are desktop-only. Release APKs are signed
+            with a dedicated key and 16 KB-page-aligned for Android 15/16. See `CHANGELOG.md` for
+            the full list.
 
-            The signed updater manifest (`latest.json`) and signature are published alongside the
-            installer. SeekPlay 1.1.0 and later can check Settings → Updates and install new signed
-            releases from GitHub or a custom update site.
+            On Windows and Linux, the signed updater manifest (`latest.json`) and signature are
+            published alongside the packages, and SeekPlay 1.1.0 and later can check
+            Settings → Updates and install new signed releases from GitHub or a custom update site.
+            On Android, install new versions from this release page.
 
-            Verify the download with `SHA256SUMS.txt`:
+            Verify downloads with `SHA256SUMS.txt` (Windows), `SHA256SUMS-AppImage.txt`,
+            `SHA256SUMS-Deb.txt` (Linux) and `SHA256SUMS-Android.txt` (Android):
 
             ```powershell
             Get-FileHash .\SeekPlay_*_x64-setup.exe -Algorithm SHA256
             ```
 
-            The installer is not Authenticode-signed, so Windows SmartScreen may warn about an
-            unknown publisher. Verify the download came from this repository before running it.
+            ```bash
+            sha256sum SeekPlay_*.AppImage SeekPlay_*.deb SeekPlay_*_arm64.apk
+            ```
+
+            The Windows installer is not Authenticode-signed, so Windows SmartScreen may warn about
+            an unknown publisher. Verify the download came from this repository before running it.
           releaseDraft: false
           prerelease: false
           args: >-
@@ -139,27 +149,40 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseName: "SeekPlay ${{ github.ref_name }}"
           releaseBody: |
-            SeekPlay ${{ github.ref_name }} for Linux.
+            SeekPlay ${{ github.ref_name }}.
 
-            Download the AppImage or `.deb` package below for Linux x64. FFmpeg and FFprobe are
-            included; no separate media-tool installation is required.
+            Downloads:
+            - **Windows 10/11 (x64):** `SeekPlay_*_x64-setup.exe` below. FFmpeg and FFprobe are
+              included; no separate media-tool installation is required.
+            - **Linux (x64):** `.AppImage` or `.deb` from the same release.
+            - **Android 7.0+ (arm64):** `SeekPlay_*_arm64.apk` from the same release. Sideload it on
+              the phone and allow installing unknown apps when prompted.
 
-            **What's new in 1.2.7:** photos, attachments and shared video now stream reliably in
-            relayed rooms. Large binary streams are split into bounded WebSocket messages instead of
-            one oversized frame, and relay control notices for a closed peer or relay error end the
-            stream immediately. The default public relay is a Node service kept warm by a scheduled
-            health check. Both devices should update so relayed media and reconnects work.
-            See `CHANGELOG.md` for the full list.
+            **What's new in 1.3.0:** SeekPlay now has an Android app (beta) with a touch-friendly
+            mobile UI that respects system bars and the keyboard, and an adaptive launcher icon.
+            Imported videos stay in the app's private storage; external players, tray, launch at
+            startup, film downloads and in-app updates are desktop-only. Release APKs are signed
+            with a dedicated key and 16 KB-page-aligned for Android 15/16. See `CHANGELOG.md` for
+            the full list.
 
-            The signed updater manifest (`latest.json`) and signature are published alongside the
-            packages. SeekPlay 1.1.0 and later can check Settings → Updates and install new signed
-            releases from GitHub or a custom update site.
+            On Windows and Linux, the signed updater manifest (`latest.json`) and signature are
+            published alongside the packages, and SeekPlay 1.1.0 and later can check
+            Settings → Updates and install new signed releases from GitHub or a custom update site.
+            On Android, install new versions from this release page.
 
-            Verify the download with `SHA256SUMS.txt`:
+            Verify downloads with `SHA256SUMS.txt` (Windows), `SHA256SUMS-AppImage.txt`,
+            `SHA256SUMS-Deb.txt` (Linux) and `SHA256SUMS-Android.txt` (Android):
+
+            ```powershell
+            Get-FileHash .\SeekPlay_*_x64-setup.exe -Algorithm SHA256
+            ```
 
             ```bash
-            sha256sum SeekPlay_*.AppImage
+            sha256sum SeekPlay_*.AppImage SeekPlay_*.deb SeekPlay_*_arm64.apk
             ```
+
+            The Windows installer is not Authenticode-signed, so Windows SmartScreen may warn about
+            an unknown publisher. Verify the download came from this repository before running it.
           releaseDraft: false
           prerelease: false
           args: >-

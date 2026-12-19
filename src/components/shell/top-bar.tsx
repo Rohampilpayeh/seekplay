@@ -6,6 +6,7 @@ import {
   Keyboard,
   LogOut,
   Menu,
+  MoreVertical,
   Plus,
   Search,
   Settings2,
@@ -26,16 +27,18 @@ import {
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn, formatRelativeTime } from "@/lib/utils";
 import { useAppStore } from "@/store/app";
-import { isDesktop } from "@/services/bridge";
+import { isDesktop, isMobilePlatform } from "@/services/bridge";
 
 export function TopBar({
   onSearch,
   onShortcuts,
   onAbout,
+  onMenu,
 }: {
   onSearch: () => void;
   onShortcuts: () => void;
   onAbout: () => void;
+  onMenu?: () => void;
 }) {
   const navigate = useNavigate();
   const snapshot = useAppStore((state) => state.snapshot);
@@ -47,8 +50,13 @@ export function TopBar({
   const unread = !notificationsRead && activities.length > 0;
 
   return (
-    <header className="relative z-10 flex h-[52px] shrink-0 items-center justify-end gap-3 border-b border-border/80 bg-background px-4">
-      <div className="flex items-center gap-2">
+    <header className="relative z-10 flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-border/80 bg-background px-4">
+      {isMobilePlatform && onMenu ? (
+        <Button variant="ghost" size="icon-sm" onClick={onMenu} aria-label="Open navigation">
+          <Menu />
+        </Button>
+      ) : null}
+      <div className="ml-auto flex items-center gap-2">
         <Tooltip content="Search or jump to" shortcut="Ctrl K">
           <Button variant="ghost" size="icon-sm" onClick={onSearch} aria-label="Search">
             <Search />
@@ -94,7 +102,7 @@ export function TopBar({
               ) : null}
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-[320px] p-0">
+          <DropdownMenuContent align="end" className="w-[min(320px,calc(100vw-16px))] p-0">
             <div className="flex items-center justify-between border-b border-border px-3 py-2.5">
               <span className="text-xs font-semibold text-foreground">Notifications</span>
               <span className="text-2xs text-muted-foreground">{activities.length} recent</span>
@@ -151,7 +159,7 @@ export function TopBar({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon-sm" aria-label="Application menu">
-              <Menu />
+              {isMobilePlatform ? <MoreVertical /> : <Menu />}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
@@ -165,10 +173,12 @@ export function TopBar({
               Join with code
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={onShortcuts}>
-              <Keyboard />
-              Keyboard shortcuts
-            </DropdownMenuItem>
+            {!isMobilePlatform ? (
+              <DropdownMenuItem onSelect={onShortcuts}>
+                <Keyboard />
+                Keyboard shortcuts
+              </DropdownMenuItem>
+            ) : null}
             <DropdownMenuItem onSelect={() => navigate("/settings")}>
               <Settings2 />
               Settings
@@ -178,7 +188,7 @@ export function TopBar({
               About SeekPlay
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            {isDesktop ? (
+            {isDesktop && !isMobilePlatform ? (
               <DropdownMenuItem
                 destructive
                 onSelect={() => {

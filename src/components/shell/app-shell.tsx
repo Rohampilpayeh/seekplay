@@ -14,7 +14,7 @@ import { useAppStore } from "@/store/app";
 import { ALL_NAV_ITEMS } from "@/lib/navigation";
 import { Button } from "@/components/ui/button";
 import { isProfileUnlocked } from "@/lib/profile";
-import { api } from "@/services/bridge";
+import { api, isMobilePlatform } from "@/services/bridge";
 
 export function AppShell() {
   const location = useLocation();
@@ -31,6 +31,7 @@ export function AppShell() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [profileUnlocked, setProfileUnlocked] = useState(() => isProfileUnlocked());
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const autoChecked = useRef(false);
 
   const collapsed = settings.appearance.sidebarCollapsed;
@@ -38,6 +39,10 @@ export function AppShell() {
   useEffect(() => {
     void initialize();
   }, [initialize]);
+
+  useEffect(() => {
+    setMobileNavOpen(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!settings.onboarded) return;
@@ -172,8 +177,19 @@ export function AppShell() {
 
   return (
     <div className="flex h-dvh min-h-0 w-full overflow-hidden bg-background">
+      {isMobilePlatform && mobileNavOpen ? (
+        <button
+          type="button"
+          aria-label="Close navigation"
+          className="fixed inset-0 z-40 bg-overlay/50 backdrop-blur-[1px]"
+          onClick={() => setMobileNavOpen(false)}
+        />
+      ) : null}
       <Sidebar
         collapsed={collapsed}
+        mobile={isMobilePlatform}
+        mobileOpen={mobileNavOpen}
+        onMobileClose={() => setMobileNavOpen(false)}
         onToggle={() =>
           updateSettings((draft) => {
             draft.appearance.sidebarCollapsed = !draft.appearance.sidebarCollapsed;
@@ -187,6 +203,7 @@ export function AppShell() {
           onSearch={() => setSearchOpen(true)}
           onShortcuts={() => setShortcutsOpen(true)}
           onAbout={() => setAboutOpen(true)}
+          onMenu={() => setMobileNavOpen(true)}
         />
         {preview ? (
           <div className="flex h-7 shrink-0 items-center justify-center gap-2 border-b border-warning/20 bg-warning/10 text-2xs text-warning">

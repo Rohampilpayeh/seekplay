@@ -14,7 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { SegmentedControl, SettingRow } from "@/components/shared/layout-bits";
 import { useAppStore } from "@/store/app";
 import { DEFAULT_PLAYER } from "@/services/defaults";
-import { api, isDesktop } from "@/services/bridge";
+import { api, isDesktop, isMobilePlatform } from "@/services/bridge";
 import type { DetectedPlayer } from "@/types";
 import { cn } from "@/lib/utils";
 import { ChoiceCard, SettingsSection, SettingDivider, SettingFootnote } from "./shared";
@@ -56,7 +56,7 @@ export function PlayerSettings() {
   const [scanError, setScanError] = useState<string | null>(null);
 
   const scan = async () => {
-    if (!isDesktop) return;
+    if (!isDesktop || isMobilePlatform) return;
     setScanning(true);
     setScanError(null);
     try {
@@ -69,8 +69,16 @@ export function PlayerSettings() {
   };
 
   useEffect(() => {
+    if (isMobilePlatform) {
+      if (player.engine !== "builtin") {
+        updateSettings((draft) => {
+          draft.player.engine = "builtin";
+        });
+      }
+      return;
+    }
     void scan();
-  }, []);
+  }, [player.engine, updateSettings]);
 
   const toggleControl = (key: string) => {
     updateSettings((draft) => {
@@ -85,7 +93,11 @@ export function PlayerSettings() {
     <div className="space-y-5">
       <SettingsSection
         title="Playback engine"
-        description="Play inside SeekPlay, or hand the picture to mpv or VLC and keep SeekPlay for sync and chat."
+        description={
+          isMobilePlatform
+            ? "SeekPlay plays inside the app on this device, keeping sync and chat together."
+            : "Play inside SeekPlay, or hand the picture to mpv or VLC and keep SeekPlay for sync and chat."
+        }
       >
         <div className="space-y-2 py-4">
           <ChoiceCard
@@ -96,9 +108,15 @@ export function PlayerSettings() {
               })
             }
             title="Built-in player"
-            description="Embedded video with subtitles, speed, aspect, screenshots and PiP. Uses the WebView media pipeline."
+            description={
+              isMobilePlatform
+                ? "Embedded video with subtitles, speed, aspect and synchronized room controls. Uses the device media pipeline."
+                : "Embedded video with subtitles, speed, aspect, screenshots and PiP. Uses the WebView media pipeline."
+            }
             badge="Default"
           />
+          {!isMobilePlatform ? (
+            <>
           <ChoiceCard
             selected={player.engine === "mpv"}
             onClick={() =>
@@ -220,6 +238,8 @@ export function PlayerSettings() {
               </ul>
             ) : null}
           </div>
+            </>
+          ) : null}
         </div>
       </SettingsSection>
 

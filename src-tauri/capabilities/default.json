@@ -1,8 +1,10 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capabilities for the SeekPlay main window.",
-  "windows": ["main"],
+  "description": "Capabilities for the SeekPlay main window on desktop.",
+  "windows": [
+    "main"
+  ],
   "permissions": [
     "core:default",
     "core:window:allow-set-fullscreen",
@@ -11,5 +13,10 @@
     "opener:default",
     "updater:default",
     "autostart:default"
+  ],
+  "platforms": [
+    "linux",
+    "macOS",
+    "windows"
   ]
 }

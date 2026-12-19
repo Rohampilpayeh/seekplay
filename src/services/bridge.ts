@@ -16,6 +16,11 @@ import type {
 } from "@/types";
 
 export const isDesktop = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+/** Tauri on a phone or tablet: the same native bridge, but a touch-sized layout. */
+export const isMobilePlatform =
+  isDesktop &&
+  typeof navigator !== "undefined" &&
+  /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 export const isPreview = !isDesktop && import.meta.env.DEV;
 
 async function call<T>(command: string, args?: Record<string, unknown>): Promise<T> {

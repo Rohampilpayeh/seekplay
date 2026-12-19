@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/primitives";
 import { Tooltip } from "@/components/ui/tooltip";
-import { api, isDesktop } from "@/services/bridge";
+import { api, isDesktop, isMobilePlatform } from "@/services/bridge";
 import { useAppStore } from "@/store/app";
 import type { GifResult } from "@/types";
 
@@ -104,7 +104,7 @@ export function GifPicker({
           <div className="rounded-lg border border-border/70 bg-[hsl(var(--background))] px-4 py-5 text-center">
             <p className="text-xs font-medium">Connect GIPHY to search</p>
             <p className="mx-auto mt-1.5 max-w-64 text-2xs leading-relaxed text-muted-foreground">
-              Add your own GIPHY API key. It stays on this PC and is never sent to room members.
+              Add your own GIPHY API key. It stays on this {isMobilePlatform ? "device" : "PC"} and is never sent to room members.
             </p>
             <Button
               variant="secondary"

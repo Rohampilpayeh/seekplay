@@ -23,7 +23,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useAppStore } from "@/store/app";
-import { api, isDesktop, isPreview, onUpdateProgress } from "@/services/bridge";
+import { api, isDesktop, isMobilePlatform, isPreview, onUpdateProgress } from "@/services/bridge";
 import { formatRelativeTime } from "@/lib/utils";
 import type { UpdateInfo } from "@/types";
 import { SettingsSection, SettingDivider, SettingFootnote } from "./shared";
@@ -78,6 +78,41 @@ export function UpdatesSettings() {
       unlisten?.();
     };
   }, []);
+
+  if (isMobilePlatform) {
+    return (
+      <div className="space-y-5">
+        <SettingsSection
+          title="Version"
+          description="SeekPlay on phones updates by installing the newest release build."
+        >
+          <div className="py-4">
+            <p className="text-sm font-medium">SeekPlay {snapshot.version}</p>
+            <p className="mt-1 text-2xs leading-relaxed text-muted-foreground">
+              Install the latest Android APK from the GitHub releases page to update. Your profile,
+              settings and imported videos stay on this device.
+            </p>
+          </div>
+          <SettingDivider />
+          <SettingRow
+            title="Latest release"
+            description="Opens the release page in your browser to download the new APK."
+          >
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                void api.openUrl("https://github.com/Rohampilpayeh/seekplay/releases/latest")
+              }
+            >
+              <Download />
+              Open releases
+            </Button>
+          </SettingRow>
+        </SettingsSection>
+      </div>
+    );
+  }
 
   const check = async () => {
     setChecking(true);

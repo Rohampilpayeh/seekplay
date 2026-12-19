@@ -49,8 +49,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { MediaArtwork } from "@/features/library/media-artwork";
 import { useAppStore } from "@/store/app";
-import { api, isDesktop } from "@/services/bridge";
+import { api, isDesktop, isMobilePlatform } from "@/services/bridge";
 import { cn, formatBytes, formatDuration, formatRelativeTime } from "@/lib/utils";
+import { VIDEO_EXTENSIONS } from "@/lib/media-extensions";
 import type { MediaItem } from "@/types";
 
 type Filter = "all" | "continue" | "favorites" | "history";
@@ -97,6 +98,42 @@ export function LibraryPage() {
   const addFolder = async () => {
     if (!isDesktop) {
       toast.info("Folder access is available in the desktop app");
+      return;
+    }
+    if (isMobilePlatform) {
+      let picked: string | string[] | null = null;
+      try {
+        picked = await open({
+          multiple: true,
+          pickerMode: "video",
+          filters: [{ name: "Videos", extensions: VIDEO_EXTENSIONS }],
+        });
+      } catch (error) {
+        toast.error("Videos could not be picked", {
+          description: error instanceof Error ? error.message : undefined,
+        });
+        return;
+      }
+      const paths = Array.isArray(picked) ? picked : typeof picked === "string" ? [picked] : [];
+      const first = paths[0];
+      if (!first) return;
+      const folder = first.replace(/[\\/][^\\/]+$/, "");
+      setScanning(true);
+      try {
+        await api.addMediaFolder(folder);
+        const latest = await api.scanLibrary();
+        apply(latest);
+        toast.success("Videos added", {
+          description: `${latest.library.length} titles in your library.`,
+        });
+        setFolderOpen(false);
+      } catch (error) {
+        toast.error("Videos could not be added", {
+          description: error instanceof Error ? error.message : undefined,
+        });
+      } finally {
+        setScanning(false);
+      }
       return;
     }
     const picked = await open({ directory: true, multiple: true });
@@ -195,7 +232,7 @@ export function LibraryPage() {
             </Button>
             <Button size="sm" onClick={() => setFolderOpen(true)}>
               <FolderPlus />
-              Add folder
+              {isMobilePlatform ? "Add videos" : "Add folder"}
             </Button>
           </>
         }
@@ -270,14 +307,16 @@ export function LibraryPage() {
           title={snapshot.library.length === 0 ? "Your library is empty" : "Nothing matches"}
           description={
             snapshot.library.length === 0
-              ? "Add a folder with films or series. SeekPlay indexes the files where they are — nothing is copied."
+              ? isMobilePlatform
+                ? "Add videos from this device. SeekPlay copies them into its private folder so they play offline."
+                : "Add a folder with films or series. SeekPlay indexes the files where they are — nothing is copied."
               : "Try a different search or filter."
           }
           action={
             snapshot.library.length === 0 ? (
               <Button size="sm" onClick={() => setFolderOpen(true)}>
                 <FolderPlus />
-                Add media folder
+                {isMobilePlatform ? "Add videos" : "Add media folder"}
               </Button>
             ) : (
               <Button
@@ -481,10 +520,11 @@ export function LibraryPage() {
       <Dialog open={folderOpen} onOpenChange={setFolderOpen}>
         <DialogContent size="sm">
           <DialogHeader>
-            <DialogTitle>Add media folder</DialogTitle>
+            <DialogTitle>{isMobilePlatform ? "Add videos" : "Add media folder"}</DialogTitle>
             <DialogDescription>
-              SeekPlay reads video and subtitle files in this folder and its subfolders. Files are
-              never moved or uploaded.
+              {isMobilePlatform
+                ? "Pick videos from your device. SeekPlay copies them into its private library folder so they stay available offline. They are never uploaded."
+                : "SeekPlay reads video and subtitle files in this folder and its subfolders. Files are never moved or uploaded."}
             </DialogDescription>
           </DialogHeader>
           <DialogBody>
@@ -501,8 +541,8 @@ export function LibraryPage() {
               Cancel
             </Button>
             <Button size="sm" onClick={() => void addFolder()} loading={scanning}>
-              <FolderOpen />
-              Choose folder
+              {isMobilePlatform ? <Upload /> : <FolderOpen />}
+              {isMobilePlatform ? "Choose videos" : "Choose folder"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -615,17 +655,19 @@ export function LibraryPage() {
                       <Upload />
                       Set artwork
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      onClick={() => {
-                        if (isDesktop) void api.revealPath(selected.path);
-                        else toast.info("Available in the desktop app");
-                      }}
-                    >
-                      <FolderOpen />
-                      Show in folder
-                    </Button>
+                    {!isMobilePlatform ? (
+                      <Button
+                        variant="ghost"
+                        size="xs"
+                        onClick={() => {
+                          if (isDesktop) void api.revealPath(selected.path);
+                          else toast.info("Available in the desktop app");
+                        }}
+                      >
+                        <FolderOpen />
+                        Show in folder
+                      </Button>
+                    ) : null}
                   </div>
                 </div>
                 <div className="mt-auto flex items-center justify-between border-t border-border/70 px-5 py-3">

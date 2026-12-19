@@ -3,6 +3,28 @@
 All notable changes to SeekPlay are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
 
+## [1.3.0] - 2026-12-19
+
+### Added
+
+- **Android app (beta).** SeekPlay now builds for Android 7.0 and newer on arm64 phones and
+  tablets as a sideloadable APK. You can finish onboarding, import videos from the system picker,
+  browse the library, watch with the built-in player, and use rooms, chat and settings on the
+  phone. Imported videos are copied into SeekPlay's private app storage and are never uploaded.
+  Desktop-only features (mpv/VLC engines, launch at startup, tray, folder watching, film downloads
+  and in-app updates) are hidden on Android, and new versions are installed from the release page.
+- **Adaptive launcher icon.** The Android icon uses the SeekPlay mark on the dark brand backdrop
+  in every launcher mask shape.
+
+### Changed
+
+- **Mobile layout and system bars.** The Android app keeps content clear of the status bar,
+  display cutout, navigation bar and on-screen keyboard in portrait and landscape, and onboarding,
+  library, dashboard, rooms, settings and the player use touch-friendly wording and controls.
+- **Signed release APK with 16 KB page alignment.** Release builds are signed with a dedicated
+  keystore and native libraries are linked for 16 KB memory pages so Android 15 and 16 devices
+  install them without a compatibility warning.
+
 ## [1.2.7] - 2026-12-18
 
 ### Fixed

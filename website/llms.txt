@@ -1,6 +1,6 @@
 # SeekPlay
 
-> SeekPlay is a free, open-source desktop application for watching videos with friends. It supports
+> SeekPlay is a free, open-source app for watching videos with friends on desktop and Android. It supports
 > encrypted watch rooms over a local network and, since version 1.1.0, across the internet through
 > a small relay service. It is not a streaming service and does not host video content.
 >
@@ -8,16 +8,18 @@
 
 ## Current release
 
-- Version: 1.2.7
-- Release date: 2026-12-18
-- Platforms: Windows 10 and Windows 11 (x64 installer), Linux (AppImage and .deb), macOS (build from source)
+- Version: 1.3.0
+- Release date: 2026-12-19
+- Platforms: Windows 10 and Windows 11 (x64 installer), Linux (AppImage and .deb), macOS (build from source), Android 7.0+ arm64 (APK)
 - Price: free, MIT license
-- Installer asset name: `SeekPlay_1.2.7_x64-setup.exe`
+- Installer asset name: `SeekPlay_1.3.0_x64-setup.exe`
+- Android asset name: `SeekPlay_1.3.0_arm64.apk`
 - Always-current installer page: https://github.com/Rohampilpayeh/seekplay/releases/latest
 - Checksums: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/SHA256SUMS.txt
 - AppImage checksums: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/SHA256SUMS-AppImage.txt
+- Android checksums: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/SHA256SUMS-Android.txt
 - Signed updater manifest: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/latest.json
-- 1.2.7 release notes: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.2.7
+- 1.3.0 release notes: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.3.0
 - Launch video on GitHub: https://github.com/Rohampilpayeh/seekplay/releases/download/v1.1.1/SeekPlay-launch.mp4
 - 1.1.0 release notes: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.1.0
 
@@ -34,16 +36,16 @@
 - Updates itself from Settings → Updates using signed GitHub Releases manifests.
 - Offers optional mpv and VLC adapters.
 
-## New in 1.2.7
+## New in 1.3.0
 
-- Relay transport now splits large binary frames into bounded WebSocket messages, so photos,
-  attachments and remote video playback no longer stall in relayed rooms.
-- Relay control messages (peer closed, relay error, closed) end the stream immediately instead of
-  waiting for a proxy to forward a socket close.
-- The default public relay is a Node service kept warm by a five-minute scheduled health check,
-  avoiding cold-start waits and networks that cannot upload to the Cloudflare Worker path.
-- Relay heartbeat handling keeps the most recent valid pong per active socket, so an isolated lost
-  reply does not disconnect a healthy room.
+- Android app (beta): arm64 APK for Android 7.0+ with onboarding, video import from the system
+  picker, the built-in player, rooms, chat and settings. Imported videos are copied into the
+  app's private storage and never uploaded; desktop-only features are hidden on phones.
+- Touch-friendly mobile UI that respects the status bar, display cutout, navigation bar and
+  keyboard in portrait and landscape.
+- Adaptive Android launcher icon using the SeekPlay mark on the dark brand backdrop.
+- Release APK signed with a dedicated key and 16 KB-page-aligned native libraries for Android
+  15/16 devices.
 
 ## New in 1.2.5
 

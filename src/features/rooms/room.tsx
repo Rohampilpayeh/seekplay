@@ -47,7 +47,7 @@ import { VideoPlayer } from "@/features/player/video-player";
 import { ChatPanel } from "@/features/chat/chat-panel";
 import { MediaPicker } from "@/features/rooms/media-picker";
 import { useAppStore, useRoomMessages } from "@/store/app";
-import { api, isDesktop, onDownloadProgress } from "@/services/bridge";
+import { api, isDesktop, isMobilePlatform, onDownloadProgress } from "@/services/bridge";
 import { useLocalUrl } from "@/hooks/use-local-url";
 import { useSubtitleTracks } from "@/hooks/use-subtitle-tracks";
 import { baseName, cn, formatBytes, formatDuration, formatRelativeTime } from "@/lib/utils";
@@ -202,7 +202,7 @@ export function RoomPage() {
     ? Math.min(100, Math.floor((filmDownload.receivedBytes / filmDownload.totalBytes) * 100))
     : null;
   const externalEngine =
-    settings.player.engine === "mpv" || settings.player.engine === "vlc"
+    !isMobilePlatform && (settings.player.engine === "mpv" || settings.player.engine === "vlc")
       ? settings.player.engine
       : null;
 
@@ -623,9 +623,19 @@ export function RoomPage() {
         </div>
       ) : null}
 
-      <div className="flex min-h-0 flex-1">
-        <div className="flex min-w-0 flex-1 flex-col gap-2 p-2.5">
-          <div className="min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        <div
+          className={cn(
+            "flex min-w-0 flex-col gap-2 p-2.5",
+            isMobilePlatform && chatOpen ? "shrink-0" : "min-h-0 flex-1",
+          )}
+        >
+          <div
+            className={cn(
+              "min-h-0",
+              isMobilePlatform && chatOpen ? "aspect-video shrink-0" : "flex-1",
+            )}
+          >
             {externalActive ? (
               <div className="flex h-full flex-col overflow-hidden rounded-xl border border-white/10 bg-[#0d1117]">
                 <div className="flex flex-1 flex-col items-center justify-center gap-5 p-8 text-center">
@@ -751,7 +761,9 @@ export function RoomPage() {
                 }
                 emptyDescription={
                   room.media
-                    ? `No local copy or host stream was found for “${room.media.fileName}”. Add the folder containing it to your library, or ask the host to send it through a transfer.`
+                    ? isMobilePlatform
+                      ? `No local copy or host stream was found for “${room.media.fileName}”. Add it from your library on this device, or ask the host to send it through a transfer.`
+                      : `No local copy or host stream was found for “${room.media.fileName}”. Add the folder containing it to your library, or ask the host to send it through a transfer.`
                     : isHost
                       ? "Everyone will play their own copy. Set a film to get started."
                       : "You can chat and share photos while you wait."
@@ -819,7 +831,7 @@ export function RoomPage() {
                   Local copy · synced
                 </Badge>
               ) : null}
-              {downloadSrc && !matchedMedia ? (
+              {downloadSrc && !matchedMedia && !isMobilePlatform ? (
                 filmJob ? (
                   <Button
                     variant="ghost"
@@ -896,11 +908,15 @@ export function RoomPage() {
               className={cn(
                 "w-1 shrink-0 cursor-col-resize bg-transparent transition-colors hover:bg-accent/30",
                 resizing && "bg-accent/40",
+                isMobilePlatform && "hidden",
               )}
             />
             <aside
-              className="flex min-h-0 shrink-0 flex-col border-l border-border/70"
-              style={{ width: panelWidth }}
+              className={cn(
+                "flex min-h-0 flex-col border-border/70",
+                isMobilePlatform ? "flex-1 border-t" : "shrink-0 border-l",
+              )}
+              style={isMobilePlatform ? undefined : { width: panelWidth }}
             >
               <div className="flex h-9 shrink-0 items-center gap-0.5 border-b border-border/70 px-1.5">
                 {(

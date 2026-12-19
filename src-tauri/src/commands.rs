@@ -113,6 +113,7 @@ fn share_profile(inner: &Arc<Inner>) {
     }
 }
 
+#[cfg(desktop)]
 fn apply_autostart(inner: &Arc<Inner>, enabled: bool) {
     use tauri_plugin_autostart::ManagerExt;
     let manager = inner.app.autolaunch();
@@ -143,6 +144,9 @@ fn apply_autostart(inner: &Arc<Inner>, enabled: bool) {
         }
     }
 }
+
+#[cfg(mobile)]
+fn apply_autostart(_inner: &Arc<Inner>, _enabled: bool) {}
 
 #[tauri::command]
 pub async fn complete_onboarding(
@@ -1444,8 +1448,21 @@ pub fn open_path(path: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn open_url(url: String) -> Result<(), String> {
-    crate::media::open_url(&url)
+pub fn open_url(state: State<'_, AppState>, url: String) -> Result<(), String> {
+    #[cfg(desktop)]
+    {
+        let _ = &state;
+        crate::media::open_url(&url)
+    }
+    #[cfg(mobile)]
+    {
+        use tauri_plugin_opener::OpenerExt;
+        inner(&state)
+            .app
+            .opener()
+            .open_url(url, None::<&str>)
+            .map_err(|error| format!("Could not open the link: {error}"))
+    }
 }
 
 #[tauri::command]
@@ -1519,25 +1536,56 @@ pub fn save_pasted_image(
     crate::media::save_pasted_image(&inner, &name, &base64)
 }
 
+fn update_unavailable() -> UpdateInfo {
+    UpdateInfo {
+        error: Some("SeekPlay updates itself on desktop. On this device, install new versions from the release page.".into()),
+        ..UpdateInfo::default()
+    }
+}
+
 #[tauri::command]
 pub async fn check_update(
     state: State<'_, AppState>,
     channel: Option<String>,
 ) -> Result<UpdateInfo, String> {
     let inner = inner(&state);
-    crate::updater::check(inner, channel).await
+    #[cfg(desktop)]
+    {
+        return crate::updater::check(inner, channel).await;
+    }
+    #[cfg(mobile)]
+    {
+        let _ = (inner, channel);
+        Ok(update_unavailable())
+    }
 }
 
 #[tauri::command]
 pub async fn download_update(state: State<'_, AppState>) -> Result<UpdateInfo, String> {
     let inner = inner(&state);
-    crate::updater::download(inner).await
+    #[cfg(desktop)]
+    {
+        return crate::updater::download(inner).await;
+    }
+    #[cfg(mobile)]
+    {
+        let _ = inner;
+        Ok(update_unavailable())
+    }
 }
 
 #[tauri::command]
 pub async fn install_update(state: State<'_, AppState>) -> Result<(), String> {
     let inner = inner(&state);
-    crate::updater::install(inner).await
+    #[cfg(desktop)]
+    {
+        return crate::updater::install(inner).await;
+    }
+    #[cfg(mobile)]
+    {
+        let _ = inner;
+        Err(update_unavailable().error.unwrap_or_default())
+    }
 }
 
 #[tauri::command]

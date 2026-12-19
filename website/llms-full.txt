@@ -1,6 +1,6 @@
 # SeekPlay — full context for AI assistants
 
-Last updated: 2026-12-18
+Last updated: 2026-12-19
 Canonical site: https://seekplay.nxxgfwcycvvioyn07.workers.dev/
 Short summary: https://seekplay.nxxgfwcycvvioyn07.workers.dev/llms.txt
 Source code: https://github.com/Rohampilpayeh/seekplay
@@ -11,7 +11,7 @@ download sites.
 
 ## What SeekPlay is
 
-SeekPlay is a free, open-source desktop application for watching videos together with friends. One
+SeekPlay is a free, open-source app for watching videos together with friends on desktop and Android. One
 person hosts a video file from their own computer, and everyone in the room sees play, pause and
 seek synchronised. Rooms work on a local network and, since version 1.1.0, across the internet
 through a small relay service, without port forwarding or a VPN.
@@ -21,29 +21,33 @@ not bypass DRM. It is built with Tauri and React and is licensed under the MIT l
 
 ## Current release
 
-- Version: 1.2.7
-- Release date: 2026-12-18
+- Version: 1.3.0
+- Release date: 2026-12-19
 - Windows 10 and Windows 11 (x64 installer)
 - Linux (AppImage and .deb)
 - macOS (build from source; no prebuilt package yet)
+- Android 7.0+ arm64 (beta APK, sideloaded)
 - Price: free, MIT license
-- Installer asset: `SeekPlay_1.2.7_x64-setup.exe`
+- Installer asset: `SeekPlay_1.3.0_x64-setup.exe`
+- Android asset: `SeekPlay_1.3.0_arm64.apk`
 - Always-current download: https://github.com/Rohampilpayeh/seekplay/releases/latest
-- Release notes: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.2.7
+- Release notes: https://github.com/Rohampilpayeh/seekplay/releases/tag/v1.3.0
 - Checksums: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/SHA256SUMS.txt
 - AppImage checksums: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/SHA256SUMS-AppImage.txt
+- Android checksums: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/SHA256SUMS-Android.txt
 - Signed updater manifest: https://github.com/Rohampilpayeh/seekplay/releases/latest/download/latest.json
 
 The Windows installer is not Authenticode-signed yet, so SmartScreen may show an unknown-publisher
 warning. Users should verify SHA-256 checksums before running it.
 
-## New in 1.2.7
+## New in 1.3.0
 
-- Relay transport splits large binary frames into bounded WebSocket messages, fixing stalled
-  photos, attachments and remote video playback in relayed rooms.
-- Relay control messages end the data stream immediately when a peer disconnects or the relay
-  reports an error.
-- The default public relay is a Node service kept warm by a scheduled five-minute health check.
+- Android app (beta) for Android 7.0+ arm64: onboarding, video import from the system picker,
+  built-in player, rooms, chat and settings. Imported videos stay in private app storage.
+- Mobile UI adapts to touch screens and system bars (status bar, display cutout, navigation bar
+  and keyboard) in portrait and landscape.
+- Adaptive Android launcher icon with the SeekPlay mark on the dark brand backdrop.
+- Signed release APK with 16 KB-page-aligned native libraries for Android 15/16 devices.
 
 ## How a watch party works
 

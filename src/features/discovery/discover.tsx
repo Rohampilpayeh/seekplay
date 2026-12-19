@@ -34,7 +34,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useAppStore } from "@/store/app";
-import { api, isDesktop } from "@/services/bridge";
+import { api, isDesktop, isMobilePlatform } from "@/services/bridge";
 import { formatRelativeTime } from "@/lib/utils";
 import type { Peer } from "@/types";
 import { AddFriendByIdButton } from "@/features/friends/add-by-id";
@@ -530,8 +530,9 @@ export function DiscoverPage() {
             <div className="flex items-start gap-2 rounded-md border border-border/70 bg-[hsl(var(--background))] p-2.5 text-2xs text-muted-foreground">
               <Copy className="mt-0.5 size-3 shrink-0" />
               <span>
-                Both devices need the same port open. Windows Firewall must allow SeekPlay on
-                private networks.
+                {isMobilePlatform
+                  ? "Both devices need to be reachable on the same Wi-Fi network. If discovery stays empty, add the host's address manually."
+                  : "Both devices need the same port open. Windows Firewall must allow SeekPlay on private networks."}
               </span>
             </div>
           </DialogBody>

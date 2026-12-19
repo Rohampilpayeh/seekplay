@@ -24,7 +24,7 @@ import { Switch } from "@/components/ui/switch";
 import { SettingRow } from "@/components/shared/layout-bits";
 import { Badge, StatusDot } from "@/components/ui/primitives";
 import { useAppStore } from "@/store/app";
-import { api } from "@/services/bridge";
+import { api, isMobilePlatform } from "@/services/bridge";
 import { SettingsSection, SettingDivider, SettingFootnote } from "./shared";
 
 export function NetworkSettings() {
@@ -327,8 +327,9 @@ export function NetworkSettings() {
       <div className="flex items-start gap-2 rounded-xl border border-border/70 bg-card/50 p-4 text-2xs leading-relaxed text-muted-foreground">
         <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warning" />
         <span>
-          Windows Firewall may ask for permission the first time SeekPlay listens. Allow it on
-          private networks. If discovery stays empty, add the host's address manually.
+          {isMobilePlatform
+            ? "Both devices need to be reachable on the same network. If discovery stays empty, add the host's address manually."
+            : "Windows Firewall may ask for permission the first time SeekPlay listens. Allow it on private networks. If discovery stays empty, add the host's address manually."}
         </span>
       </div>
       <div className="flex items-start gap-2 rounded-xl border border-border/70 bg-card/50 p-4 text-2xs leading-relaxed text-muted-foreground">

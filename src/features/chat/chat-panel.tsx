@@ -41,7 +41,7 @@ import {
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useAppStore, useRoomMessages } from "@/store/app";
-import { api, isDesktop } from "@/services/bridge";
+import { api, isDesktop, isMobilePlatform } from "@/services/bridge";
 import { baseName, cn, formatBytes } from "@/lib/utils";
 import type { Attachment, ChatMessage, Room, Transfer } from "@/types";
 import { GifPicker } from "./gif-picker";
@@ -1121,7 +1121,7 @@ function FileAttachment({
           </p>
         ) : null}
       </div>
-      {transfer?.state === "completed" && transfer.destination ? (
+      {!isMobilePlatform && transfer?.state === "completed" && transfer.destination ? (
         <button
           onClick={() => void api.openPath(transfer.destination ?? "")}
           className="text-muted-foreground hover:text-foreground"
@@ -1206,13 +1206,15 @@ function ImageViewer({
             >
               Fit
             </button>
-            <button
-              onClick={() => attachment?.localPath && void api.openPath(attachment.localPath)}
-              className="flex size-7 items-center justify-center rounded text-white/70 hover:bg-white/10 hover:text-white"
-              aria-label="Open externally"
-            >
-              <ExternalLink className="size-4" />
-            </button>
+            {!isMobilePlatform ? (
+              <button
+                onClick={() => attachment?.localPath && void api.openPath(attachment.localPath)}
+                className="flex size-7 items-center justify-center rounded text-white/70 hover:bg-white/10 hover:text-white"
+                aria-label="Open externally"
+              >
+                <ExternalLink className="size-4" />
+              </button>
+            ) : null}
             <button
               onClick={() => void download()}
               className="flex size-7 items-center justify-center rounded text-white/70 hover:bg-white/10 hover:text-white"

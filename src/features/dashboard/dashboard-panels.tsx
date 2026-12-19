@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
 import { MediaArtwork, PlayOverlay } from "@/features/library/media-artwork";
 import { formatDuration, formatRelativeTime } from "@/lib/utils";
+import { isMobilePlatform } from "@/services/bridge";
 import type { MediaItem, Room } from "@/types";
 
 export function progressOf(item: MediaItem): number {
@@ -28,12 +29,16 @@ export function FeaturedPanel({
         <span className="mb-4 flex size-11 items-center justify-center rounded-xl bg-accent-soft text-accent-strong">
           <FolderPlus className="size-5" />
         </span>
-        <h2 className="text-lg font-semibold tracking-[-0.02em]">Add your movie folder</h2>
+        <h2 className="text-lg font-semibold tracking-[-0.02em]">
+          {isMobilePlatform ? "Add videos from this device" : "Add your movie folder"}
+        </h2>
         <p className="mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">
-          SeekPlay indexes videos where they are. Your files are not copied or uploaded.
+          {isMobilePlatform
+            ? "Pick videos stored on your phone. They are copied into SeekPlay's private folder and never uploaded."
+            : "SeekPlay indexes videos where they are. Your files are not copied or uploaded."}
         </p>
         <Button size="sm" className="mt-5" onClick={onAddFolder}>
-          <FolderPlus /> Choose a folder
+          <FolderPlus /> {isMobilePlatform ? "Add videos" : "Choose a folder"}
         </Button>
       </section>
     );

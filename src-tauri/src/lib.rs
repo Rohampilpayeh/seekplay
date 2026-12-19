@@ -21,16 +21,21 @@ mod room;
 mod state;
 mod subtitles;
 mod transfer;
+#[cfg(desktop)]
 mod updater;
 mod vlc;
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+#[cfg(desktop)]
+use std::time::Duration;
+use std::time::Instant;
 
 use parking_lot::{Mutex, RwLock};
+#[cfg(desktop)]
 use tauri::menu::{Menu, MenuItem};
+#[cfg(desktop)]
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::Manager;
 
@@ -74,14 +79,17 @@ pub fn run() {
         }
     }
 
-    let app = tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_opener::init());
+    #[cfg(desktop)]
+    let builder = builder
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             None,
         ))
-        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_updater::Builder::new().build());
+    let app = builder
         .setup(|app| {
             let handle = app.handle().clone();
             let data_dir = app
@@ -207,6 +215,7 @@ pub fn run() {
                 ),
             );
 
+            #[cfg(desktop)]
             if inner.settings.read().start_minimized {
                 if let Some(window) = app.get_webview_window("main") {
                     let _ = window.hide();
@@ -215,33 +224,40 @@ pub fn run() {
                 let _ = window.show();
                 let _ = window.set_focus();
             }
+            #[cfg(mobile)]
+            let _ = app.get_webview_window("main");
 
-            let show_item = MenuItem::with_id(app, "show", "Open SeekPlay", true, None::<&str>)?;
-            let quit_item = MenuItem::with_id(app, "quit", "Quit SeekPlay", true, None::<&str>)?;
-            let tray_menu = Menu::with_items(app, &[&show_item, &quit_item])?;
-            let mut tray = TrayIconBuilder::with_id("seekplay-tray")
-                .menu(&tray_menu)
-                .show_menu_on_left_click(false)
-                .tooltip("SeekPlay — Watch together. Stay connected.")
-                .on_menu_event(|app, event| match event.id.as_ref() {
-                    "show" => show_main_window(app),
-                    "quit" => app.exit(0),
-                    _ => {}
-                })
-                .on_tray_icon_event(|tray, event| {
-                    if let TrayIconEvent::Click {
-                        button: MouseButton::Left,
-                        button_state: MouseButtonState::Up,
-                        ..
-                    } = event
-                    {
-                        show_main_window(tray.app_handle());
-                    }
-                });
-            if let Some(icon) = app.default_window_icon() {
-                tray = tray.icon(icon.clone());
+            #[cfg(desktop)]
+            {
+                let show_item =
+                    MenuItem::with_id(app, "show", "Open SeekPlay", true, None::<&str>)?;
+                let quit_item =
+                    MenuItem::with_id(app, "quit", "Quit SeekPlay", true, None::<&str>)?;
+                let tray_menu = Menu::with_items(app, &[&show_item, &quit_item])?;
+                let mut tray = TrayIconBuilder::with_id("seekplay-tray")
+                    .menu(&tray_menu)
+                    .show_menu_on_left_click(false)
+                    .tooltip("SeekPlay — Watch together. Stay connected.")
+                    .on_menu_event(|app, event| match event.id.as_ref() {
+                        "show" => show_main_window(app),
+                        "quit" => app.exit(0),
+                        _ => {}
+                    })
+                    .on_tray_icon_event(|tray, event| {
+                        if let TrayIconEvent::Click {
+                            button: MouseButton::Left,
+                            button_state: MouseButtonState::Up,
+                            ..
+                        } = event
+                        {
+                            show_main_window(tray.app_handle());
+                        }
+                    });
+                if let Some(icon) = app.default_window_icon() {
+                    tray = tray.icon(icon.clone());
+                }
+                tray.build(app)?;
             }
-            tray.build(app)?;
 
             let network_inner = inner.clone();
             tauri::async_runtime::spawn(async move {
@@ -252,13 +268,16 @@ pub fn run() {
                 }
             });
 
-            let auto_check = inner.settings.read().updates.auto_check;
-            if auto_check {
-                let update_inner = inner.clone();
-                tauri::async_runtime::spawn(async move {
-                    tokio::time::sleep(Duration::from_secs(20)).await;
-                    let _ = updater::check(update_inner, None).await;
-                });
+            #[cfg(desktop)]
+            {
+                let auto_check = inner.settings.read().updates.auto_check;
+                if auto_check {
+                    let update_inner = inner.clone();
+                    tauri::async_runtime::spawn(async move {
+                        tokio::time::sleep(Duration::from_secs(20)).await;
+                        let _ = updater::check(update_inner, None).await;
+                    });
+                }
             }
 
             inner.emit_state();
@@ -363,6 +382,7 @@ pub fn run() {
     });
 }
 
+#[cfg(desktop)]
 fn show_main_window(app: &tauri::AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();

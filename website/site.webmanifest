@@ -2,7 +2,7 @@
   "id": "/",
   "name": "SeekPlay — Watch together",
   "short_name": "SeekPlay",
-  "description": "Free desktop app for watching videos in sync with friends over LAN or the internet.",
+  "description": "Free app for watching videos in sync with friends over LAN or the internet, on desktop and Android.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "/",

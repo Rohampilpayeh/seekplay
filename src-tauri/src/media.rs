@@ -882,6 +882,7 @@ pub fn open_path(path: &str) -> Result<(), String> {
 }
 
 /// Opens an http(s) URL in the system browser. Used for host-served downloads.
+#[cfg(desktop)]
 pub fn open_url(url: &str) -> Result<(), String> {
     if !(url.starts_with("http://") || url.starts_with("https://")) {
         return Err("Only http and https links can be opened".into());

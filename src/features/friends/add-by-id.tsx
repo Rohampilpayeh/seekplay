@@ -13,7 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useAppStore } from "@/store/app";
-import { api } from "@/services/bridge";
+import { api, isMobilePlatform } from "@/services/bridge";
 
 /**
  * Add a friend anywhere by peer ID. The backend dials over the encrypted relay,
@@ -136,8 +136,8 @@ export function AddFriendByIdButton({ children, ...props }: ButtonProps) {
                   </p>
                 ) : (
                   <p id="friend-id-hint" className="mt-1.5 text-2xs leading-relaxed text-muted-foreground">
-                    The whole message or friend link is fine. A device name also works if this PC
-                    has already found it nearby.
+                    The whole message or friend link is fine. A device name also works if this{" "}
+                    {isMobilePlatform ? "device has" : "PC has"} already found it nearby.
                   </p>
                 )}
               </div>

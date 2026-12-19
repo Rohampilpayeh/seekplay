@@ -17,7 +17,7 @@ import { PageContainer } from "@/components/shared/page";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/primitives";
-import { api } from "@/services/bridge";
+import { api, isMobilePlatform } from "@/services/bridge";
 import { useAppStore } from "@/store/app";
 import { FeaturedPanel, MovieGrid, RoomRows, SectionTitle } from "./dashboard-panels";
 
@@ -165,7 +165,7 @@ export function DashboardPage() {
               <div className="flex items-center justify-between gap-3 border-t border-border/70 px-4 py-4">
                 <p className="text-xs text-muted-foreground">No movies in your library yet.</p>
                 <Button variant="secondary" size="xs" onClick={() => navigate("/library")}>
-                  Add a folder
+                  {isMobilePlatform ? "Add videos" : "Add a folder"}
                 </Button>
               </div>
             )}

@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/dialog";
 import { SettingRow } from "@/components/shared/layout-bits";
 import { useAppStore } from "@/store/app";
-import { api, isDesktop } from "@/services/bridge";
+import { api, isDesktop, isMobilePlatform } from "@/services/bridge";
 import { createPinRecord } from "@/lib/profile";
 import { cn, formatRelativeTime } from "@/lib/utils";
 import type { Avatar as AvatarType } from "@/types";
@@ -209,14 +209,14 @@ export function GeneralSettings() {
 
       <SettingsSection
         title="Profile lock"
-        description="Optional. A PIN is checked locally when SeekPlay starts, so someone using this Windows account cannot open your rooms and chat."
+        description={isMobilePlatform ? "Optional. A PIN is checked locally when SeekPlay starts, so someone using this device cannot open your rooms and chat." : "Optional. A PIN is checked locally when SeekPlay starts, so someone using this Windows account cannot open your rooms and chat."}
       >
         <SettingRow
           title={hasPin ? "PIN protection is on" : "No PIN set"}
           description={
             hasPin
-              ? "SeekPlay asks for your PIN after it starts. The PIN is salted and hashed on this PC."
-              : "Set a PIN if other people use this computer. It does not encrypt your media files."
+              ? "SeekPlay asks for your PIN after it starts. The PIN is salted and hashed on this device."
+              : "Set a PIN if other people use this device. It does not encrypt your media files."
           }
         >
           <div className="flex flex-wrap items-center gap-2">
@@ -234,6 +234,7 @@ export function GeneralSettings() {
         </SettingRow>
       </SettingsSection>
 
+      {!isMobilePlatform ? (
       <SettingsSection
         title="Startup"
         description="Control how SeekPlay behaves when Windows starts."
@@ -266,6 +267,7 @@ export function GeneralSettings() {
           />
         </SettingRow>
       </SettingsSection>
+      ) : null}
 
       <SettingsSection
         title="Language and region"
@@ -316,7 +318,7 @@ export function GeneralSettings() {
         </div>
         <SettingFootnote>
           SeekPlay creates a local profile only. There is no email signup, cloud account or remote
-          sign-in. Everything in this section is stored on this PC.
+          sign-in. Everything in this section is stored on {isMobilePlatform ? "this device" : "this PC"}.
         </SettingFootnote>
       </SettingsSection>
 
@@ -325,7 +327,7 @@ export function GeneralSettings() {
           <DialogHeader>
             <DialogTitle>{hasPin ? "Change your PIN" : "Set a profile PIN"}</DialogTitle>
             <DialogDescription>
-              The PIN is salted and hashed locally. It locks the profile on this PC and does not
+              The PIN is salted and hashed locally. It locks the profile on {isMobilePlatform ? "this device" : "this PC"} and does not
               encrypt your media files. Use at least 4 characters.
             </DialogDescription>
           </DialogHeader>

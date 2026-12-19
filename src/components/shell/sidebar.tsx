@@ -25,7 +25,7 @@ import {
 import { NAV_ITEMS, TOOL_ITEMS, type NavItem } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app";
-import { isDesktop } from "@/services/bridge";
+import { isDesktop, isMobilePlatform } from "@/services/bridge";
 import { lockProfile } from "@/lib/profile";
 
 function closeWindow() {
@@ -96,13 +96,20 @@ export function Sidebar({
   onToggle,
   onShortcuts,
   onAbout,
+  mobile = false,
+  mobileOpen = false,
+  onMobileClose,
 }: {
   collapsed: boolean;
   onToggle: () => void;
   onShortcuts: () => void;
   onAbout: () => void;
+  mobile?: boolean;
+  mobileOpen?: boolean;
+  onMobileClose?: () => void;
 }) {
   const navigate = useNavigate();
+  const compact = collapsed && !mobile;
   const snapshot = useAppStore((state) => state.snapshot);
   const settings = snapshot.settings;
   const online = snapshot.network.onlinePeers;
@@ -114,36 +121,44 @@ export function Sidebar({
   return (
     <aside
       className={cn(
-        "relative z-20 flex h-full shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width] duration-200 ease-out",
-        collapsed ? "w-[88px]" : "w-[228px]",
+        "relative z-20 flex h-full shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width,transform] duration-200 ease-out",
+        mobile
+          ? cn(
+              "fixed inset-y-0 left-0 z-50 w-[264px] max-w-[85vw] shadow-2xl",
+              mobileOpen ? "translate-x-0" : "-translate-x-full pointer-events-none",
+            )
+          : collapsed
+            ? "w-[88px]"
+            : "w-[228px]",
       )}
+      aria-hidden={mobile && !mobileOpen ? true : undefined}
     >
       <div
         className={cn(
           "flex h-16 shrink-0 items-center border-b border-sidebar-border/80 short:h-14",
-          collapsed ? "justify-center px-2" : "px-4",
+          compact ? "justify-center px-2" : "px-4",
         )}
       >
         <NavLink to="/" className="no-drag rounded-md" aria-label="SeekPlay home">
-          <Logo collapsed={collapsed} />
+          <Logo collapsed={compact} />
         </NavLink>
       </div>
 
       <nav className="min-h-0 flex-1 overflow-y-auto px-1.5 py-3 no-scrollbar short:py-2" aria-label="Primary">
         <div className="space-y-1 short:space-y-0.5">
           {NAV_ITEMS.map((item) => (
-            <NavEntry key={item.to} item={item} collapsed={collapsed} />
+            <NavEntry key={item.to} item={item} collapsed={compact} />
           ))}
         </div>
         <div
-          className={cn("my-3 border-t border-sidebar-border/70 short:my-2", collapsed ? "mx-4" : "mx-2")}
+          className={cn("my-3 border-t border-sidebar-border/70 short:my-2", compact ? "mx-4" : "mx-2")}
         />
         <div className="space-y-1 short:space-y-0.5" aria-label="Tools">
           {TOOL_ITEMS.map((item) => (
             <NavEntry
               key={item.to}
               item={item}
-              collapsed={collapsed}
+              collapsed={compact}
               badge={
                 (item.to === "/transfers" && transferring) ||
                 (item.to === "/friends" && snapshot.pendingInvites.length > 0)
@@ -163,7 +178,7 @@ export function Sidebar({
             aria-label={lan ? `${online} devices connected` : "Network listener is off"}
             className={cn(
               "flex h-9 items-center gap-2 rounded-lg px-2 text-xs text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-foreground",
-              collapsed && "justify-center px-0",
+              compact && "justify-center px-0",
             )}
           >
             {lan && online > 0 ? (
@@ -171,7 +186,7 @@ export function Sidebar({
             ) : (
               <WifiOff className="size-4 text-sidebar-muted" />
             )}
-            {!collapsed ? (
+            {!compact ? (
               <span className="truncate">
                 {lan ? (online > 0 ? `${online} online` : "No devices nearby") : "Network off"}
               </span>
@@ -185,7 +200,7 @@ export function Sidebar({
               aria-label="Open profile menu"
               className={cn(
                 "flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors hover:bg-sidebar-hover",
-                collapsed && "justify-center",
+                compact && "justify-center",
               )}
             >
               <Avatar
@@ -196,7 +211,7 @@ export function Sidebar({
                 showPresence
                 online
               />
-              {!collapsed ? (
+              {!compact ? (
                 <>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-xs font-medium text-sidebar-foreground">
@@ -234,7 +249,7 @@ export function Sidebar({
             <DropdownMenuItem onSelect={onAbout}>
               <Info /> About SeekPlay
             </DropdownMenuItem>
-            {isDesktop ? (
+            {isDesktop && !isMobilePlatform ? (
               <DropdownMenuItem destructive onSelect={closeWindow}>
                 <LogOut /> Quit SeekPlay
               </DropdownMenuItem>
@@ -242,14 +257,24 @@ export function Sidebar({
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <button
-          onClick={onToggle}
-          className="mx-auto flex h-7 w-full items-center justify-center gap-2 rounded-lg text-2xs text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-foreground"
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-        >
-          {collapsed ? <ChevronsRight className="size-4" /> : <ChevronsLeft className="size-3.5" />}
-          {!collapsed ? "Collapse" : null}
-        </button>
+        {mobile ? (
+          <button
+            onClick={onMobileClose}
+            className="mx-auto flex h-9 w-full items-center justify-center gap-2 rounded-lg text-2xs text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-foreground"
+            aria-label="Close navigation"
+          >
+            Close
+          </button>
+        ) : (
+          <button
+            onClick={onToggle}
+            className="mx-auto flex h-7 w-full items-center justify-center gap-2 rounded-lg text-2xs text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-foreground"
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {collapsed ? <ChevronsRight className="size-4" /> : <ChevronsLeft className="size-3.5" />}
+            {!collapsed ? "Collapse" : null}
+          </button>
+        )}
       </div>
     </aside>
   );

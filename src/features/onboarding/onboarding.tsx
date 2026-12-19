@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { open } from "@tauri-apps/plugin-dialog";
+import { VIDEO_EXTENSIONS } from "@/lib/media-extensions";
 import { toast } from "sonner";
 import { LogoMark } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
@@ -22,7 +23,7 @@ import { Avatar, AVATAR_COLORS } from "@/components/ui/avatar";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app";
-import { api, isDesktop } from "@/services/bridge";
+import { api, isDesktop, isMobilePlatform } from "@/services/bridge";
 import { createPinRecord, markProfileUnlocked } from "@/lib/profile";
 import type { AppSettings, Avatar as AvatarType } from "@/types";
 
@@ -97,12 +98,32 @@ export function Onboarding() {
       toast.info("Folder access is available in the desktop app");
       return;
     }
-    const selected = await open({ directory: true, multiple: true });
-    const folders = Array.isArray(selected)
-      ? selected
-      : typeof selected === "string"
-        ? [selected]
-        : [];
+    let folders: string[] = [];
+    if (isMobilePlatform) {
+      let selected: string | string[] | null = null;
+      try {
+        selected = await open({
+          multiple: true,
+          pickerMode: "video",
+          filters: [{ name: "Videos", extensions: VIDEO_EXTENSIONS }],
+        });
+      } catch (error) {
+        toast.error("Videos could not be picked", {
+          description: error instanceof Error ? error.message : undefined,
+        });
+        return;
+      }
+      const paths = Array.isArray(selected) ? selected : typeof selected === "string" ? [selected] : [];
+      const first = paths[0];
+      folders = first ? [first.replace(/[\\/][^\\/]+$/, "")] : [];
+    } else {
+      const selected = await open({ directory: true, multiple: true });
+      folders = Array.isArray(selected)
+        ? selected
+        : typeof selected === "string"
+          ? [selected]
+          : [];
+    }
     if (folders.length === 0) return;
     updateSettings((draft) => {
       draft.mediaFolders = Array.from(new Set([...draft.mediaFolders, ...folders]));
@@ -124,6 +145,10 @@ export function Onboarding() {
       const payload: AppSettings = {
         ...settings,
         account,
+        player: {
+          ...settings.player,
+          engine: isMobilePlatform ? "builtin" : settings.player.engine,
+        },
         onboarded: true,
         avatar: {
           ...settings.avatar,
@@ -134,7 +159,9 @@ export function Onboarding() {
       markProfileUnlocked();
       useAppStore.getState().replace(created);
       toast.success("Profile created", {
-        description: "Add a folder from your library whenever you are ready.",
+        description: isMobilePlatform
+          ? "Add videos from your library whenever you are ready."
+          : "Add a folder from your library whenever you are ready.",
       });
       if (payload.mediaFolders.length > 0) {
         void api
@@ -175,7 +202,7 @@ export function Onboarding() {
             </h2>
             <p className="text-xs leading-relaxed text-sidebar-muted">
               No email, no cloud account, no central video server. Your name, watch history and
-              library index stay on this PC.
+              library index stay on this {isMobilePlatform ? "device" : "PC"}.
             </p>
           </div>
 
@@ -207,8 +234,8 @@ export function Onboarding() {
           </p>
         </aside>
 
-        <section className="flex min-w-0 flex-col">
-          <div className="flex h-14 items-center justify-between border-b border-border/70 px-6">
+        <section className="flex min-h-0 min-w-0 flex-col">
+          <div className="flex h-14 shrink-0 items-center justify-between border-b border-border/70 px-6">
             <div className="flex items-center gap-2 md:hidden">
               <LogoMark className="size-6" />
               <span className="text-sm font-semibold">SeekPlay</span>
@@ -224,7 +251,7 @@ export function Onboarding() {
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto px-6 py-7 scrollbar-slim md:px-9">
+          <div className="min-h-0 flex-1 overflow-y-auto px-6 py-7 scrollbar-slim md:px-9">
             {step === 0 ? (
               <StepAccount
                 settings={settings}
@@ -274,7 +301,7 @@ export function Onboarding() {
             )}
           </div>
 
-          <div className="flex items-center justify-between border-t border-border/70 px-6 py-4">
+          <div className="flex shrink-0 items-center justify-between border-t border-border/70 px-6 py-4">
             <Button variant="ghost" size="sm" onClick={back} disabled={step === 0}>
               <ArrowLeft />
               Back
@@ -356,7 +383,11 @@ function StepAccount({
     <StepShell
       icon={UserRound}
       title="Create your local profile"
-      description="This name is shown to people you invite. It is stored only on this computer — there is no email signup or cloud account."
+      description={
+        isMobilePlatform
+          ? "This name is shown to people you invite. It is stored only on this device — there is no email signup or cloud account."
+          : "This name is shown to people you invite. It is stored only on this computer — there is no email signup or cloud account."
+      }
     >
       <div className="flex items-center gap-4 rounded-xl border border-border/80 bg-[hsl(var(--background))] p-4">
         <Avatar
@@ -443,8 +474,8 @@ function StepAccount({
             <div>
               <p className="text-xs font-medium">Protect this profile with a PIN</p>
               <p className="mt-0.5 text-2xs leading-relaxed text-muted-foreground">
-                Optional. The PIN is salted and hashed on this PC. It locks the app, not your media
-                files.
+                Optional. The PIN is salted and hashed on this{" "}
+                {isMobilePlatform ? "device" : "PC"}. It locks the app, not your media files.
               </p>
             </div>
           </div>
@@ -503,19 +534,25 @@ function StepMedia({
   return (
     <StepShell
       icon={FolderPlus}
-      title="Add the folders you already use"
-      description="SeekPlay indexes titles and metadata in place. Files are never moved, renamed or uploaded."
+      title={isMobilePlatform ? "Add videos from this device" : "Add the folders you already use"}
+      description={
+        isMobilePlatform
+          ? "Pick videos stored on your phone. SeekPlay copies them into its private folder so they play offline. They are never uploaded."
+          : "SeekPlay indexes titles and metadata in place. Files are never moved, renamed or uploaded."
+      }
     >
       <Button variant="secondary" size="sm" onClick={onPick}>
         <FolderPlus />
-        Add media folder
+        {isMobilePlatform ? "Add videos" : "Add media folder"}
       </Button>
       <div className="mt-4 space-y-1.5">
         {settings.mediaFolders.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border px-4 py-9 text-center">
             <FolderPlus className="mx-auto mb-2 size-5 text-muted-foreground" />
             <p className="text-xs text-muted-foreground">
-              No folders yet. You can add them later from the movie library.
+              {isMobilePlatform
+                ? "No videos yet. You can add them later from the movie library."
+                : "No folders yet. You can add them later from the movie library."}
             </p>
           </div>
         ) : (
@@ -553,19 +590,17 @@ function StepPlayer({
   settings: AppSettings;
   updateSettings: (mutate: (draft: AppSettings) => void, persist?: boolean) => void;
 }) {
-  return (
-    <StepShell
-      icon={MonitorPlay}
-      title="Choose your playback engine"
-      description="The built-in player needs no extra install. mpv or VLC add wider codec coverage in their own windows."
-    >
-      <div className="space-y-2">
-        {[
-          {
-            value: "builtin" as const,
-            title: "Built-in player",
-            body: "Embedded in SeekPlay, with synchronized controls and subtitles.",
-          },
+  const engines = [
+    {
+      value: "builtin" as const,
+      title: "Built-in player",
+      body: isMobilePlatform
+        ? "Plays inside SeekPlay with synchronized controls and subtitles."
+        : "Embedded in SeekPlay, with synchronized controls and subtitles.",
+    },
+    ...(isMobilePlatform
+      ? []
+      : [
           {
             value: "mpv" as const,
             title: "mpv",
@@ -576,7 +611,20 @@ function StepPlayer({
             title: "VLC",
             body: "Controls VLC over its local HTTP interface.",
           },
-        ].map((option) => (
+        ]),
+  ];
+  return (
+    <StepShell
+      icon={MonitorPlay}
+      title="Choose your playback engine"
+      description={
+        isMobilePlatform
+          ? "SeekPlay uses its built-in player on this device. It needs no extra install."
+          : "The built-in player needs no extra install. mpv or VLC add wider codec coverage in their own windows."
+      }
+    >
+      <div className="space-y-2">
+        {engines.map((option) => (
           <button
             key={option.value}
             onClick={() =>
@@ -697,7 +745,9 @@ function StepNetwork({
         </div>
       </div>
       <p className="mt-4 text-2xs leading-relaxed text-muted-foreground">
-        If Windows Firewall prompts you, allow SeekPlay on private networks.
+        {isMobilePlatform
+          ? "Keep both devices on the same Wi-Fi network to find each other automatically."
+          : "If Windows Firewall prompts you, allow SeekPlay on private networks."}
       </p>
     </StepShell>
   );
@@ -730,7 +780,7 @@ function StepFinish({ settings, pinEnabled }: { settings: AppSettings; pinEnable
         Everything is ready, {settings.username.trim() || "friend"}.
       </h2>
       <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-        Your profile is stored on this PC. You can change any of this later in Settings.
+        Your profile is stored on this device. You can change any of this later in Settings.
       </p>
       <div className="mt-6 divide-y divide-border/60 rounded-xl border border-border bg-[hsl(var(--background))] text-xs">
         <div className="flex justify-between gap-4 px-3.5 py-2.5">
@@ -742,7 +792,9 @@ function StepFinish({ settings, pinEnabled }: { settings: AppSettings; pinEnable
           <span>{pinEnabled || settings.account.pinHash ? "PIN enabled" : "Not set"}</span>
         </div>
         <div className="flex justify-between gap-4 px-3.5 py-2.5">
-          <span className="text-muted-foreground">Media folders</span>
+          <span className="text-muted-foreground">
+            {isMobilePlatform ? "Imported videos" : "Media folders"}
+          </span>
           <span>{settings.mediaFolders.length}</span>
         </div>
         <div className="flex justify-between gap-4 px-3.5 py-2.5">

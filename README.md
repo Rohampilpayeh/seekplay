@@ -5,7 +5,7 @@
 
   **Watch together. Stay connected.**
 
-  Local-first, peer-to-peer watch-together for Windows, Linux, and macOS. Add friends on your network or across the
+  Local-first, peer-to-peer watch-together for Windows, Linux, macOS, and Android. Add friends on your network or across the
   internet by ID, create private rooms, and keep playback of files you already own in sync — no
   cloud account, central video server, or cloud storage.
 
@@ -13,7 +13,7 @@
   [![Release](https://img.shields.io/github/v/release/Rohampilpayeh/seekplay?label=release)](https://github.com/Rohampilpayeh/seekplay/releases/latest)
   [![Downloads](https://img.shields.io/github/downloads/Rohampilpayeh/seekplay/total?label=downloads)](https://github.com/Rohampilpayeh/seekplay/releases)
   [![License: MIT](https://img.shields.io/badge/license-MIT-5B91A3)](LICENSE)
-  [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-5B91A3)](#requirements)
+  [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android-5B91A3)](#requirements)
 </div>
 
 ![SeekPlay home screen](docs/screenshots/home.png)
@@ -44,23 +44,27 @@ Download the latest release for your platform from
 - **Windows**: Download the `.exe` installer and run it. The installer is not Authenticode-signed yet, so Windows SmartScreen may show an unknown-publisher warning.
 - **Linux**: Download the `.AppImage` (portable, no installation needed) or `.deb` package (for Debian/Ubuntu). Make the AppImage executable with `chmod +x` before running.
 - **macOS**: Build from source using the instructions below.
+- **Android (beta)**: Download `SeekPlay_1.3.0_arm64.apk` for Android 7.0+ phones and tablets, open it on the device, and allow installing unknown apps when prompted. Imported videos are copied into SeekPlay's private app storage; external players and in-app updates are desktop-only.
 
 Each release also publishes SHA-256 checksums. To verify a download:
 
 **Windows (PowerShell):**
 ```powershell
-Get-FileHash .\SeekPlay_1.2.7_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\SeekPlay_1.3.0_x64-setup.exe -Algorithm SHA256
 ```
 
-**Linux:**
+**Linux / Android:**
 ```bash
-sha256sum SeekPlay_1.2.7_amd64.AppImage
+sha256sum SeekPlay_1.3.0_amd64.AppImage
 # or
-sha256sum SeekPlay_1.2.7_amd64.deb
+sha256sum SeekPlay_1.3.0_amd64.deb
+# or
+sha256sum SeekPlay_1.3.0_arm64.apk
 ```
 
 Compare the result with the matching line in the release's `SHA256SUMS.txt` before running the
-installer.
+installer (Linux AppImage: `SHA256SUMS-AppImage.txt`; Linux `.deb`: `SHA256SUMS-Deb.txt`; Android:
+`SHA256SUMS-Android.txt`).
 
 ## What works
 
@@ -130,6 +134,7 @@ This section is deliberately explicit so the project is not mistaken for somethi
 | Updater endpoint | **Configured.** Stable updates read this repository's latest release and beta updates read the `beta` tag. Signed updater artifacts are enabled in the release workflow; a custom update site can be set in Settings → Updates. |
 | Code signing certificate | **Not included.** The NSIS installer is not Authenticode-signed. Windows SmartScreen may warn about an unknown publisher. |
 | Streaming and downloads | **Implemented; two-PC verification still needed.** Guests can watch the host's token-protected live stream or download it inside the room. A completed download is size-checked, indexed and selected for synchronized local playback automatically. |
+| Android app | **Beta.** The arm64 APK for Android 7.0+ runs onboarding, video import from the system picker, the built-in player, rooms and chat. External players, tray, launch at startup, folder watching, film downloads and in-app updates are desktop-only. |
 
 ## Requirements
 
@@ -137,6 +142,7 @@ This section is deliberately explicit so the project is not mistaken for somethi
 - **Windows**: Windows 10/11 (x64)
 - **Linux**: Any modern distribution with GTK3 and WebKit2GTK (AppImage includes dependencies, .deb package requires system libraries). For built-in video playback install the GStreamer plugins for your distro (Arch: `gst-plugins-good`, `gst-libav`, `gst-plugins-ugly`; Debian/Ubuntu: `gstreamer1.0-plugins-good`, `gstreamer1.0-libav`, `gstreamer1.0-plugins-ugly`).
 - **macOS**: Build from source
+- **Android (beta)**: Android 7.0 or newer on an arm64 device
 
 **For developers:**
 - Node.js 20+ and npm 10+
@@ -144,6 +150,7 @@ This section is deliberately explicit so the project is not mistaken for somethi
 - **Windows**: MSVC toolchain, Visual Studio Build Tools with the **Desktop development with C++** workload, and the Windows SDK
 - **Linux**: System packages: `libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`, `libssl-dev`
 - **macOS**: Xcode Command Line Tools
+- **Android**: Android SDK (platform 36), NDK 27, JDK 21, and the Rust `aarch64-linux-android` target
 - WebView2 Runtime on Windows (the installer can download the bootstrapper)
 - Optional: mpv or VLC for the external-player adapters. FFmpeg and FFprobe are prepared locally by
   `npm run prepare:media-tools` and bundled with the installer; they are not committed to git.
@@ -191,10 +198,26 @@ Updater artifact generation is disabled for normal local builds, so contributors
 release private key. The release workflow enables it with `--config '{"bundle":{"createUpdaterArtifacts":true}}'`
 and signs the resulting packages.
 
-The library is declared as `crate-type = ["rlib"]` in `src-tauri/Cargo.toml`. Tauri's template also
-builds `staticlib` and `cdylib` for mobile targets; those are omitted here because SeekPlay targets
-desktop platforms. On Windows, the `cdylib` link fails with `LNK1328` on MSVC 14.44. Add them back when you add
-iOS or Android targets.
+### Android
+
+The Android project is generated under `src-tauri/gen/android` (git-ignored) by
+`node_modules/.bin/tauri android init`. It uses the separate `src-tauri/tauri.android.conf.json`
+config and the `mobile` capability. After generating it, run `scripts/setup-android.sh` to
+re-apply the SeekPlay patches: adaptive launcher icons, manifest permissions, cleartext LAN
+access, edge-to-edge inset padding, mirrors and release signing. The generated Gradle project
+already has the native changes if it was created with the script.
+
+```bash
+# Debug APK (arm64)
+node_modules/.bin/tauri android build --debug --target aarch64 --apk
+# Signed release APK (arm64); reads src-tauri/gen/android/keystore.properties
+node_modules/.bin/tauri android build --target aarch64 --apk
+```
+
+The APK is written under `src-tauri/gen/android/app/build/outputs/apk/universal/`. Native code is
+linked for 16 KB memory pages (`src-tauri/.cargo/config.toml`) so Android 15 and 16 devices install
+it without a compatibility warning. `keystore.properties` and the keystore itself are never
+committed.
 
 ### Updater signing
 
@@ -297,6 +320,7 @@ Application data is stored in the Tauri app-data directory:
 - **Windows**: `%APPDATA%\app.seekplay.desktop`
 - **Linux**: `~/.local/share/app.seekplay.desktop`
 - **macOS**: `~/Library/Application Support/app.seekplay.desktop`
+- **Android**: the app's private data directory (for example `/data/user/0/app.seekplay.desktop`)
 
 Contents:
 

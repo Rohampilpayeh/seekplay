@@ -39,7 +39,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { Badge, Spinner } from "@/components/ui/primitives";
 import { useAppStore } from "@/store/app";
-import { api, isDesktop, onDownloadProgress } from "@/services/bridge";
+import { api, isDesktop, isMobilePlatform, onDownloadProgress } from "@/services/bridge";
 import {
   activeCue,
   autoChapters,
@@ -425,6 +425,10 @@ export function VideoPlayer({
         toast.info("Downloads need the desktop app");
         return;
       }
+      if (isMobilePlatform) {
+        toast.info("Film downloads are available in the desktop app");
+        return;
+      }
       const safeTitle = title.replace(/[^\w\s.-]/g, "").trim() || "video";
       const pathPart = source.url.split("?")[0] ?? "";
       const extMatch = pathPart.match(/\.(\w{2,5})$/);
@@ -558,7 +562,7 @@ export function VideoPlayer({
   }, [src]);
 
   useEffect(() => {
-    if (isDesktop) {
+    if (isDesktop && !isMobilePlatform) {
       const appWindow = getCurrentWindow();
       let active = true;
       const unlisten = appWindow.onResized(() => {
@@ -583,7 +587,7 @@ export function VideoPlayer({
     () => () => {
       window.clearTimeout(hideTimer.current);
       if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
-      if (isDesktop) {
+      if (isDesktop && !isMobilePlatform) {
         const appWindow = getCurrentWindow();
         void appWindow
           .isFullscreen()
@@ -624,7 +628,10 @@ export function VideoPlayer({
 
   const toggleFullscreen = useCallback(async () => {
     try {
-      if (isDesktop) {
+      if (isMobilePlatform) {
+        // The mobile shell has no separate desktop window; the player fills the WebView instead.
+        setFullscreen((value) => !value);
+      } else if (isDesktop) {
         const appWindow = getCurrentWindow();
         const next = !(await appWindow.isFullscreen());
         await appWindow.setFullscreen(next);
@@ -909,7 +916,9 @@ export function VideoPlayer({
                 <p className="text-sm font-medium text-white">Playback failed</p>
                 <p className="max-w-md text-xs leading-relaxed text-white/60">{failed}</p>
                 <p className="mt-1 text-2xs text-white/45">
-                  If this keeps happening, switch to mpv in player settings.
+                  {isMobilePlatform
+                    ? "This device's video decoder could not play this file. Try a different video or re-encode it as H.264/AAC MP4."
+                    : "If this keeps happening, switch to mpv in player settings."}
                 </p>
               </div>
             ) : null}
@@ -1369,6 +1378,7 @@ export function VideoPlayer({
                                   </span>
                                 </span>
                               </button>
+                              {!isMobilePlatform ? (
                               <button
                                 onClick={() => startDownload(source)}
                                 disabled={busy}
@@ -1386,6 +1396,7 @@ export function VideoPlayer({
                                   <Download className="size-3.5" />
                                 )}
                               </button>
+                              ) : null}
                               {busy && progress != null ? (
                                 <span className="w-9 text-right font-mono text-2xs tabular-nums text-white/55">
                                   {Math.min(progress, 99)}%
@@ -1601,8 +1612,9 @@ export function VideoPlayer({
                           <span className="text-white/80">Default</span>
                         </div>
                         <p className="mt-1.5 text-2xs leading-relaxed text-white/35">
-                          Embedded audio tracks and audio delay require the mpv engine. The built-in
-                          player uses the default track.
+                          {isMobilePlatform
+                            ? "The built-in player uses the device's default audio track."
+                            : "Embedded audio tracks and audio delay require the mpv engine. The built-in player uses the default track."}
                         </p>
                       </div>
 

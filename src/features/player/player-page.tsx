@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/primitives";
 import { VideoPlayer } from "@/features/player/video-player";
 import { useAppStore } from "@/store/app";
-import { api, isDesktop } from "@/services/bridge";
+import { api, isDesktop, isMobilePlatform } from "@/services/bridge";
 import { useLocalUrl } from "@/hooks/use-local-url";
 import { useSubtitleTracks } from "@/hooks/use-subtitle-tracks";
 import { baseName, formatBytes, formatDuration } from "@/lib/utils";
@@ -131,7 +131,8 @@ export function PlayerPage() {
   }, [item, src, variantUrls, variants]);
   const playerPrefs = snapshot.settings.player;
   const engine = playerPrefs.engine;
-  const externalEngine = engine === "mpv" || engine === "vlc" ? engine : null;
+  const externalEngine =
+    !isMobilePlatform && (engine === "mpv" || engine === "vlc") ? engine : null;
 
   const [external, setExternal] = useState<ExternalStatus | null>(null);
   const [launching, setLaunching] = useState(false);

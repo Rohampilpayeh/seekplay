@@ -126,7 +126,12 @@ pub struct Inner {
     pub presence_task: Mutex<Option<tauri::async_runtime::JoinHandle<()>>>,
     pub connections: RwLock<HashMap<String, Connection>>,
     pub peer_stats: Mutex<HashMap<String, PeerStats>>,
+    #[cfg(desktop)]
     pub pending_update: Mutex<Option<tauri_plugin_updater::Update>>,
+    #[cfg(mobile)]
+    #[allow(dead_code)]
+    pub pending_update: Mutex<Option<serde_json::Value>>,
+    #[cfg_attr(mobile, allow(dead_code))]
     pub downloaded_update: Mutex<Option<Vec<u8>>>,
     pub mpv: Mutex<MpvState>,
     pub vlc: Mutex<VlcState>,

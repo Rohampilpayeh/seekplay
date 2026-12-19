@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { hashPin, markProfileUnlocked } from "@/lib/profile";
 import { useAppStore } from "@/store/app";
+import { isMobilePlatform } from "@/services/bridge";
 
 export function ProfileLock({ onUnlock }: { onUnlock: () => void }) {
   const snapshot = useAppStore((state) => state.snapshot);
@@ -132,7 +133,7 @@ export function ProfileLock({ onUnlock }: { onUnlock: () => void }) {
 
         <p className="mt-6 flex items-start gap-2 border-t border-border/70 pt-4 text-2xs leading-relaxed text-muted-foreground">
           <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-success" />
-          The PIN is checked on this PC. It does not encrypt your media files.
+          The PIN is checked on {isMobilePlatform ? "this device" : "this PC"}. It does not encrypt your media files.
         </p>
       </div>
 
@@ -142,7 +143,7 @@ export function ProfileLock({ onUnlock }: { onUnlock: () => void }) {
             <DialogTitle>Remove the profile lock?</DialogTitle>
             <DialogDescription>
               Your local profile, library and friends stay on this device. Only the PIN is removed,
-              so anyone using this Windows account can open SeekPlay.
+              so anyone using {isMobilePlatform ? "this device" : "this Windows account"} can open SeekPlay.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
