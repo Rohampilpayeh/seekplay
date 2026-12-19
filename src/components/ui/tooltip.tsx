@@ -1,6 +1,7 @@
 import * as React from "react";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 import { cn } from "@/lib/utils";
+import { isMobilePlatform } from "@/services/bridge";
 
 export const TooltipProvider = TooltipPrimitive.Provider;
 
@@ -17,6 +18,8 @@ export function Tooltip({
   shortcut?: string;
   delay?: number;
 }) {
+  if (isMobilePlatform) return <>{children}</>;
+
   return (
     <TooltipPrimitive.Root delayDuration={delay}>
       <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>

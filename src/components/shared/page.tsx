@@ -21,7 +21,7 @@ export function PageContainer({
   }, [pathname]);
 
   return (
-    <div ref={scrollRef} className="h-full min-h-0 overflow-y-auto [overflow-anchor:none] scrollbar-slim">
+    <div ref={scrollRef} className="h-full min-h-0 overflow-x-hidden overflow-y-auto [overflow-anchor:none] scrollbar-slim">
       <div
         className={cn(
           "mx-auto w-full px-4 py-4 lg:px-6 lg:py-6",

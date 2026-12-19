@@ -281,7 +281,7 @@ export function DiscoverPage() {
             <Badge variant="accent">{snapshot.pendingInvites.length}</Badge>
           </div>
           {snapshot.pendingInvites.map((request) => (
-            <div key={request.id} className="flex items-center gap-3 px-4 py-3">
+            <div key={request.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
               <Avatar
                 name={request.username}
                 color={request.avatarColor}
@@ -294,25 +294,29 @@ export function DiscoverPage() {
                   {request.deviceName} · {formatRelativeTime(request.at)}
                 </p>
               </div>
-              <Button
-                variant="secondary"
-                size="xs"
-                onClick={() => void respondRequest(request.id, true)}
-                loading={requestBusy === request.id}
-                disabled={requestBusy === request.id}
-              >
-                <Check />
-                Accept
-              </Button>
-              <Button
-                variant="ghost"
-                size="xs"
-                onClick={() => void respondRequest(request.id, false)}
-                disabled={requestBusy === request.id}
-              >
-                <X />
-                Decline
-              </Button>
+              <div className="flex w-full items-center gap-2 sm:w-auto">
+                <Button
+                  variant="secondary"
+                  size="xs"
+                  className="flex-1 sm:flex-none"
+                  onClick={() => void respondRequest(request.id, true)}
+                  loading={requestBusy === request.id}
+                  disabled={requestBusy === request.id}
+                >
+                  <Check />
+                  Accept
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  className="flex-1 sm:flex-none"
+                  onClick={() => void respondRequest(request.id, false)}
+                  disabled={requestBusy === request.id}
+                >
+                  <X />
+                  Decline
+                </Button>
+              </div>
             </div>
           ))}
         </section>
@@ -335,7 +339,7 @@ export function DiscoverPage() {
             onChange={(event) => setFilter(event.target.value)}
             placeholder="Filter devices"
             aria-label="Filter devices"
-            className="h-8 pl-8 text-xs"
+            className="h-8 pl-8 text-xs mobile:pl-9"
           />
         </div>
       </div>

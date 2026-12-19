@@ -59,9 +59,11 @@ cat > "$MAIN_ACTIVITY" <<'KOTLIN'
 package app.seekplay.desktop
 
 import android.content.Context
+import android.graphics.Color
 import android.net.wifi.WifiManager
 import android.os.Bundle
 import android.view.View
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -70,7 +72,12 @@ class MainActivity : TauriActivity() {
   private var multicastLock: WifiManager.MulticastLock? = null
 
   override fun onCreate(savedInstanceState: Bundle?) {
-    enableEdgeToEdge()
+    // Keep system bar icons light on a dark navy strip that matches SeekPlay's frame, regardless
+    // of the device's day/night setting. The root padding below keeps the WebView clear of them.
+    enableEdgeToEdge(
+      statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+      navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+    )
     super.onCreate(savedInstanceState)
 
     // Android 15+ draws the window edge-to-edge under the status bar, cutout, navigation bar and
@@ -108,6 +115,36 @@ class MainActivity : TauriActivity() {
   }
 }
 KOTLIN
+
+# 3b. Dark navy strip behind the system bars so status/navigation icons stay readable in both
+#     the app's light and dark themes.
+python3 - "$RES" "$APP/src/main/res/values-night" <<'PY'
+import os
+import sys
+
+res, night = sys.argv[1], sys.argv[2]
+colors = os.path.join(res, "values/colors.xml")
+s = open(colors).read()
+if "seekplay_system_bar" not in s:
+    s = s.replace("</resources>", '    <color name="seekplay_system_bar">#FF0B1220</color>\n</resources>')
+    open(colors, "w").write(s)
+
+theme = """<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base application theme. -->
+    <style name="Theme.seekplay" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- Dark strip behind the transparent system bars so light icons always stay readable. -->
+        <item name="android:windowBackground">@color/seekplay_system_bar</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+</resources>
+"""
+for folder in (os.path.join(res, "values"), night):
+    os.makedirs(folder, exist_ok=True)
+    open(os.path.join(folder, "themes.xml"), "w").write(theme)
+PY
 
 # 4. Gradle project tweaks: SDK 36, cleartext, release signing, mirrors, memory.
 python3 - "$ANDROID" <<'PY'

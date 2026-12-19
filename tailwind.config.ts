@@ -7,6 +7,10 @@ export default {
     extend: {
       screens: {
         short: { raw: "(max-height: 640px)" },
+        // Touch layout for phones (and narrow tablets) in both orientations. A raw screen is
+        // used instead of max-* because Tailwind's max-* variants stop generating when another
+        // raw screen (short) is registered.
+        mobile: { raw: "(max-width: 1023px)" },
       },
       colors: {
         background: "hsl(var(--background))",

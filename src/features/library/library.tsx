@@ -239,13 +239,13 @@ export function LibraryPage() {
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
+        <div className="relative min-w-0 flex-1 basis-full sm:max-w-xs sm:basis-auto">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search titles or folders"
-            className="h-8 pl-8 text-xs"
+            className="h-8 pl-8 text-xs mobile:h-11 mobile:pl-9 mobile:text-base"
             aria-label="Search library"
           />
         </div>
@@ -260,9 +260,9 @@ export function LibraryPage() {
           value={filter}
           onChange={setFilter}
         />
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2 mobile:ml-0 mobile:w-full mobile:justify-between">
           <Select value={sort} onValueChange={(value) => setSort(value as typeof sort)}>
-            <SelectTrigger className="h-8 w-[148px] text-xs">
+            <SelectTrigger className="h-8 w-[148px] text-xs mobile:h-10 mobile:w-[180px] mobile:text-sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -276,26 +276,26 @@ export function LibraryPage() {
             <button
               onClick={() => setView("grid")}
               className={cn(
-                "flex size-7 items-center justify-center rounded",
+                "flex size-7 items-center justify-center rounded mobile:size-10",
                 view === "grid"
                   ? "bg-elevated text-foreground"
                   : "text-muted-foreground hover:text-foreground",
               )}
               aria-label="Grid view"
             >
-              <Grid2X2 className="size-3.5" />
+              <Grid2X2 className="size-3.5 mobile:size-4" />
             </button>
             <button
               onClick={() => setView("list")}
               className={cn(
-                "flex size-7 items-center justify-center rounded",
+                "flex size-7 items-center justify-center rounded mobile:size-10",
                 view === "list"
                   ? "bg-elevated text-foreground"
                   : "text-muted-foreground hover:text-foreground",
               )}
               aria-label="List view"
             >
-              <List className="size-3.5" />
+              <List className="size-3.5 mobile:size-4" />
             </button>
           </div>
         </div>
@@ -333,7 +333,7 @@ export function LibraryPage() {
           }
         />
       ) : view === "grid" ? (
-        <div className="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-6">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-6">
           {items.map((item) => {
             const progress = item.durationSec
               ? Math.min(100, (item.progressSec / item.durationSec) * 100)
@@ -376,8 +376,8 @@ export function LibraryPage() {
                 </button>
                 <div className="mt-2 flex items-start gap-1">
                   <button onClick={() => setSelected(item)} className="min-w-0 flex-1 text-left">
-                    <p className="truncate text-xs font-medium text-foreground">{item.title}</p>
-                    <p className="mt-0.5 text-2xs text-muted-foreground">
+                    <p className="line-clamp-2 text-xs font-medium text-foreground mobile:text-sm">{item.title}</p>
+                    <p className="mt-0.5 text-2xs text-muted-foreground mobile:text-xs">
                       {item.width && item.height ? `${item.height}p` : item.format} ·{" "}
                       {formatDuration(item.durationSec ?? 0)}
                     </p>
@@ -385,10 +385,10 @@ export function LibraryPage() {
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <button
-                        className="rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-elevated hover:text-foreground group-hover:opacity-100"
+                        className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-opacity hover:bg-elevated hover:text-foreground lg:opacity-0 lg:group-hover:opacity-100 mobile:size-10"
                         aria-label="Media actions"
                       >
-                        <MoreHorizontal className="size-3.5" />
+                        <MoreHorizontal className="size-4" />
                       </button>
                     </DropdownMenuTrigger>
                     <MediaMenu
@@ -417,7 +417,7 @@ export function LibraryPage() {
           {items.map((item) => (
             <div
               key={item.id}
-              className="grid gap-3 border-b border-border/50 px-4 py-2.5 transition-colors last:border-0 hover:bg-elevated/25 md:grid-cols-[1.8fr_1fr_90px_90px_110px_40px] md:items-center"
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border/50 px-4 py-2.5 transition-colors last:border-0 hover:bg-elevated/25 md:grid-cols-[1.8fr_1fr_90px_90px_110px_40px]"
             >
               <div className="flex min-w-0 items-center gap-2.5">
                 <div className="w-10 shrink-0">
@@ -436,26 +436,26 @@ export function LibraryPage() {
                     ) : null}
                   </div>
                   <p className="truncate text-2xs text-muted-foreground">
-                    {item.format} · {formatDuration(item.durationSec ?? 0)}
+                    {item.format} · {formatDuration(item.durationSec ?? 0)} · {formatBytes(item.sizeBytes)}
                   </p>
                 </div>
               </div>
-              <p className="truncate text-2xs text-muted-foreground">{item.folder}</p>
-              <p className="text-2xs text-muted-foreground">
+              <p className="hidden truncate text-2xs text-muted-foreground md:block">{item.folder}</p>
+              <p className="hidden text-2xs text-muted-foreground md:block">
                 {item.width && item.height ? `${item.width}×${item.height}` : "—"}
               </p>
-              <p className="text-2xs text-muted-foreground">{formatBytes(item.sizeBytes)}</p>
-              <p className="text-2xs text-muted-foreground">
+              <p className="hidden text-2xs text-muted-foreground md:block">{formatBytes(item.sizeBytes)}</p>
+              <p className="hidden text-2xs text-muted-foreground md:block">
                 {item.lastPlayedAt ? formatRelativeTime(item.lastPlayedAt) : "Never"}
               </p>
               <div className="flex justify-end">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <button
-                      className="rounded p-1 text-muted-foreground hover:bg-elevated hover:text-foreground"
+                      className="flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-elevated hover:text-foreground mobile:size-10"
                       aria-label="Media actions"
                     >
-                      <MoreHorizontal className="size-3.5" />
+                      <MoreHorizontal className="size-4" />
                     </button>
                   </DropdownMenuTrigger>
                   <MediaMenu

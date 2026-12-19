@@ -274,7 +274,7 @@ export function FriendsPage() {
             <Badge variant="accent">{snapshot.pendingInvites.length}</Badge>
           </div>
           {snapshot.pendingInvites.map((request) => (
-            <div key={request.id} className="flex items-center gap-3 px-4 py-3">
+            <div key={request.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
               <Avatar
                 name={request.username}
                 color={request.avatarColor}
@@ -287,25 +287,29 @@ export function FriendsPage() {
                   {request.deviceName} · sent {formatRelativeTime(request.at)}
                 </p>
               </div>
-              <Button
-                variant="secondary"
-                size="xs"
-                onClick={() => void respondRequest(request.id, true)}
-                loading={busy === request.id}
-                disabled={busy === request.id}
-              >
-                <Check />
-                Accept
-              </Button>
-              <Button
-                variant="ghost"
-                size="xs"
-                onClick={() => void respondRequest(request.id, false)}
-                disabled={busy === request.id}
-              >
-                <X />
-                Decline
-              </Button>
+              <div className="flex w-full items-center gap-2 sm:w-auto">
+                <Button
+                  variant="secondary"
+                  size="xs"
+                  className="flex-1 sm:flex-none"
+                  onClick={() => void respondRequest(request.id, true)}
+                  loading={busy === request.id}
+                  disabled={busy === request.id}
+                >
+                  <Check />
+                  Accept
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  className="flex-1 sm:flex-none"
+                  onClick={() => void respondRequest(request.id, false)}
+                  disabled={busy === request.id}
+                >
+                  <X />
+                  Decline
+                </Button>
+              </div>
             </div>
           ))}
         </section>
@@ -353,7 +357,7 @@ export function FriendsPage() {
         </section>
       ) : null}
 
-      <div className="mb-3 flex items-center justify-between gap-3">
+      <div className="mb-3 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
         <h2 className="text-sm font-semibold">Your friends</h2>
         <div className="relative w-full sm:w-64">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -362,7 +366,7 @@ export function FriendsPage() {
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search friends"
             aria-label="Search friends"
-            className="h-8 pl-8 text-xs"
+            className="h-8 pl-8 text-xs mobile:h-11 mobile:pl-9 mobile:text-base"
           />
         </div>
       </div>
@@ -422,7 +426,7 @@ export function FriendsPage() {
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <button
-                      className="rounded p-1.5 text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
+                      className="flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground mobile:size-10"
                       aria-label="Friend actions"
                     >
                       <MoreHorizontal className="size-4" />

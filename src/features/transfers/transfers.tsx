@@ -87,34 +87,34 @@ export function TransfersPage() {
         }
       />
 
-      <div className="mb-6 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-border/80 bg-card p-4">
-          <p className="text-2xs text-muted-foreground">Active transfers</p>
-          <p className="mt-1 text-xl font-semibold tabular-nums">{active.length}</p>
-          <p className="mt-1 text-2xs text-muted-foreground">
+      <div className="mb-5 grid grid-cols-3 gap-2 sm:gap-3">
+        <div className="rounded-xl border border-border/80 bg-card p-4 mobile:p-3">
+          <p className="text-2xs leading-tight text-muted-foreground">Active transfers</p>
+          <p className="mt-1 text-xl font-semibold tabular-nums mobile:text-lg">{active.length}</p>
+          <p className="mt-1 text-2xs text-muted-foreground hidden sm:block">
             {totalSpeed > 0 ? `${formatBytes(totalSpeed)}/s total` : "Idle"}
           </p>
         </div>
-        <div className="rounded-xl border border-border/80 bg-card p-4">
-          <p className="text-2xs text-muted-foreground">Waiting for approval</p>
+        <div className="rounded-xl border border-border/80 bg-card p-4 mobile:p-3">
+          <p className="text-2xs leading-tight text-muted-foreground">Waiting for approval</p>
           <p
             className={cn(
-              "mt-1 text-xl font-semibold tabular-nums",
+              "mt-1 text-xl font-semibold tabular-nums mobile:text-lg",
               awaiting.length > 0 && "text-warning",
             )}
           >
             {awaiting.length}
           </p>
-          <p className="mt-1 text-2xs text-muted-foreground">
+          <p className="mt-1 text-2xs text-muted-foreground hidden sm:block">
             Incoming files are never saved automatically.
           </p>
         </div>
-        <div className="rounded-xl border border-border/80 bg-card p-4">
-          <p className="text-2xs text-muted-foreground">Verified this session</p>
-          <p className="mt-1 text-xl font-semibold tabular-nums">
+        <div className="rounded-xl border border-border/80 bg-card p-4 mobile:p-3">
+          <p className="text-2xs leading-tight text-muted-foreground">Verified this session</p>
+          <p className="mt-1 text-xl font-semibold tabular-nums mobile:text-lg">
             {completed.filter((transfer) => transfer.verified).length}
           </p>
-          <p className="mt-1 text-2xs text-muted-foreground">
+          <p className="mt-1 text-2xs text-muted-foreground hidden sm:block">
             SHA-256 hash matched after transfer.
           </p>
         </div>
@@ -140,26 +140,30 @@ export function TransfersPage() {
                   {formatRelativeTime(transfer.createdAt)}
                 </p>
               </div>
-              <Button
-                variant="secondary"
-                size="xs"
-                onClick={() =>
-                  void run(() => api.respondTransfer(transfer.id, true), "Transfer accepted")
-                }
-              >
-                <Check />
-                Accept
-              </Button>
-              <Button
-                variant="ghost"
-                size="xs"
-                onClick={() =>
-                  void run(() => api.respondTransfer(transfer.id, false), "Transfer declined")
-                }
-              >
-                <X />
-                Decline
-              </Button>
+              <div className="flex w-full items-center gap-2 sm:w-auto">
+                <Button
+                  variant="secondary"
+                  size="xs"
+                  className="flex-1 sm:flex-none"
+                  onClick={() =>
+                    void run(() => api.respondTransfer(transfer.id, true), "Transfer accepted")
+                  }
+                >
+                  <Check />
+                  Accept
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  className="flex-1 sm:flex-none"
+                  onClick={() =>
+                    void run(() => api.respondTransfer(transfer.id, false), "Transfer declined")
+                  }
+                >
+                  <X />
+                  Decline
+                </Button>
+              </div>
             </div>
           ))}
         </section>
@@ -167,6 +171,7 @@ export function TransfersPage() {
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <SegmentedControl
+          className="max-w-full"
           options={[
             { value: "active", label: `Active (${active.length})` },
             { value: "incoming", label: "Incoming" },
@@ -179,13 +184,14 @@ export function TransfersPage() {
         />
         <Button
           variant="ghost"
-          size="xs"
+          size="icon-sm"
+          aria-label="Refresh transfers"
           onClick={() => {
             void run(() => api.scanLibrary(), "Transfers refreshed");
           }}
         >
           <RefreshCw />
-          Refresh
+          <span className="hidden sm:inline">Refresh</span>
         </Button>
       </div>
 
@@ -211,9 +217,9 @@ export function TransfersPage() {
       <div className="mt-6 flex items-start gap-2 rounded-xl border border-border/70 bg-card/50 p-4 text-2xs leading-relaxed text-muted-foreground">
         <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-success" />
         <span>
-          Received files are saved to your downloads folder and verified with a SHA-256 hash.
-          SeekPlay never executes received files. Transfers resume from the last confirmed chunk
-          after a reconnect.
+          {isMobilePlatform
+            ? "Received files are saved inside SeekPlay's private storage and verified with a SHA-256 hash. Transfers resume from the last confirmed chunk after a reconnect."
+            : "Received files are saved to your downloads folder and verified with a SHA-256 hash. SeekPlay never executes received files. Transfers resume from the last confirmed chunk after a reconnect."}
         </span>
       </div>
     </PageContainer>
@@ -250,8 +256,8 @@ function TransferRow({
               : "accent"
         }
       />
-      <div className="min-w-[200px] flex-1">
-        <div className="flex items-center gap-2">
+      <div className="min-w-0 flex-1 basis-48">
+        <div className="flex flex-wrap items-center gap-2">
           <p className="truncate text-xs font-medium">{transfer.fileName}</p>
           {transfer.verified ? (
             <span title="Hash verified">
@@ -287,7 +293,7 @@ function TransferRow({
         ) : null}
         {transfer.error ? <p className="mt-1 text-2xs text-danger">{transfer.error}</p> : null}
       </div>
-      <div className="flex items-center gap-1">
+      <div className="flex w-full items-center justify-end gap-1 sm:w-auto">
         {transfer.state === "awaiting_approval" ? (
           <>
             <Button

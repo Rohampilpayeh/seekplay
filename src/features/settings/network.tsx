@@ -219,6 +219,7 @@ export function NetworkSettings() {
         description="Lets people join from different networks and lets friends reach you by ID, with no port forwarding or VPN. The relay only forwards encrypted traffic — it cannot read chats, files or media."
       >
         <SettingRow
+          className="flex-col items-stretch gap-2.5 sm:flex-row sm:items-center sm:gap-6"
           title="Relay server"
           description="Leave blank to use the public SeekPlay relay, or point this at your own Cloudflare deployment."
         >

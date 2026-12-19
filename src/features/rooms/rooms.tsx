@@ -111,17 +111,24 @@ export function RoomsPage() {
       )}
 
       <div className="mt-8 rounded-xl border border-border/80 bg-card p-4">
-        <div className="flex flex-wrap items-center gap-4">
-          <IconTile icon={Radio} tone="accent" />
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-medium">Room discovery</p>
-            <p className="mt-0.5 text-2xs text-muted-foreground">
-              {snapshot.network.discoveryEnabled
-                ? `${snapshot.peers.filter((peer) => peer.roomCode).length} discoverable ${snapshot.peers.filter((peer) => peer.roomCode).length === 1 ? "room" : "rooms"} nearby. Discoverable rooms still require a valid invitation or host approval.`
-                : "Local discovery is off. You can still join with a code or direct address."}
-            </p>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+          <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
+            <IconTile icon={Radio} tone="accent" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium sm:text-xs">Room discovery</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground sm:text-2xs">
+                {snapshot.network.discoveryEnabled
+                  ? `${snapshot.peers.filter((peer) => peer.roomCode).length} discoverable ${snapshot.peers.filter((peer) => peer.roomCode).length === 1 ? "room" : "rooms"} nearby. Discoverable rooms still require a valid invitation or host approval.`
+                  : "Local discovery is off. You can still join with a code or direct address."}
+              </p>
+            </div>
           </div>
-          <Button variant="ghost" size="sm" onClick={() => navigate("/discover")}>
+          <Button
+            variant="secondary"
+            size="sm"
+            className="w-full sm:w-auto sm:border-transparent sm:bg-transparent"
+            onClick={() => navigate("/discover")}
+          >
             View nearby devices
             <ArrowRight />
           </Button>

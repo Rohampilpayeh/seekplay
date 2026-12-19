@@ -25,7 +25,7 @@ import {
 import { SettingRow } from "@/components/shared/layout-bits";
 import { Avatar } from "@/components/ui/avatar";
 import { useAppStore } from "@/store/app";
-import { api } from "@/services/bridge";
+import { api, isMobilePlatform } from "@/services/bridge";
 import { lockProfile } from "@/lib/profile";
 import { SettingsSection, SettingDivider, SettingFootnote } from "./shared";
 
@@ -227,6 +227,7 @@ export function PrivacySettings() {
         </div>
         <SettingDivider />
         <SettingRow
+          className="flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-6"
           title="Clear local history"
           description="Remove playback progress, recently watched entries, ended rooms and the activity log."
         >
@@ -241,6 +242,7 @@ export function PrivacySettings() {
         </SettingFootnote>
         <SettingDivider />
         <SettingRow
+          className="flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-6"
           title="Delete local profile and data"
           description="Remove your profile, PIN, library index, friends, rooms, messages and activity. Your actual video files are never deleted."
         >
@@ -301,7 +303,8 @@ export function PrivacySettings() {
             <DialogTitle>Delete local profile and data?</DialogTitle>
             <DialogDescription>
               This removes your profile, PIN, library index, friends, rooms, messages and activity
-              from this PC, then returns to the signup screen. Your video files stay on disk.
+              from {isMobilePlatform ? "this device" : "this PC"}, then returns to the signup
+              screen. Your video files stay on disk.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

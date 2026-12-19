@@ -37,7 +37,7 @@ export function FeaturedPanel({
             ? "Pick videos stored on your phone. They are copied into SeekPlay's private folder and never uploaded."
             : "SeekPlay indexes videos where they are. Your files are not copied or uploaded."}
         </p>
-        <Button size="sm" className="mt-5" onClick={onAddFolder}>
+        <Button size="sm" className="mt-5 mobile:w-full" onClick={onAddFolder}>
           <FolderPlus /> {isMobilePlatform ? "Add videos" : "Choose a folder"}
         </Button>
       </section>
@@ -50,7 +50,7 @@ export function FeaturedPanel({
       <MediaArtwork
         item={item}
         variant="wide"
-        className="aspect-auto h-full min-h-[236px] w-full rounded-none border-0"
+        className="aspect-auto h-full min-h-[180px] w-full rounded-none border-0 sm:min-h-[236px]"
         showLabel={false}
         overlay={
           <div className="absolute inset-0 flex items-center justify-center">
@@ -89,7 +89,7 @@ export function FeaturedPanel({
             </div>
           </div>
         ) : null}
-        <div className="mt-5 flex flex-wrap gap-2">
+        <div className="mt-5 flex flex-wrap gap-2 mobile:grid mobile:grid-cols-2">
           <Button size="sm" onClick={onPlay}>
             <Play className="fill-current" /> {item.progressSec > 0 ? "Resume" : "Play movie"}
           </Button>

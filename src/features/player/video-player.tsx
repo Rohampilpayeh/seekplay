@@ -947,13 +947,15 @@ export function VideoPlayer({
             </div>
           </>
         ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-3 px-10 text-center">
-            <span className="flex size-12 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-white/55">
-              <Film className="size-5" />
+          <div className="flex h-full w-full flex-col items-center justify-center gap-3 overflow-y-auto px-10 py-3 text-center scrollbar-slim mobile:gap-2 mobile:px-4">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-white/55 mobile:size-9">
+              <Film className="size-5 mobile:size-4" />
             </span>
-            <div>
-              <p className="text-sm font-medium text-white/85">{emptyTitle ?? "Nothing loaded"}</p>
-              <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-white/45">
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-white/85 mobile:text-xs">
+                {emptyTitle ?? "Nothing loaded"}
+              </p>
+              <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-white/45 mobile:mt-0.5 mobile:text-[11px]">
                 {emptyDescription ?? "Choose a film from your library to start watching."}
               </p>
             </div>
@@ -1011,7 +1013,7 @@ export function VideoPlayer({
           >
             <div
               ref={timelineRef}
-              className="group/timeline relative mx-1 mb-1.5 h-5 cursor-pointer touch-none"
+              className="group/timeline relative mx-1 mb-1.5 h-5 cursor-pointer touch-none mobile:mb-0.5 mobile:h-8"
               onPointerDown={(event) => {
                 if (!duration) return;
                 event.currentTarget.setPointerCapture(event.pointerId);
@@ -1057,7 +1059,7 @@ export function VideoPlayer({
                 />
               </div>
               <span
-                className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white opacity-0 shadow transition-opacity group-hover/timeline:opacity-100"
+                className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white opacity-0 shadow transition-opacity group-hover/timeline:opacity-100 mobile:size-3.5 mobile:opacity-100"
                 style={{ left: `${progressPercent}%` }}
               />
               {chapters.map((chapter) => (
@@ -1078,12 +1080,12 @@ export function VideoPlayer({
               ) : null}
             </div>
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 mobile:gap-0.5">
               <Tooltip content={playing ? "Pause" : "Play"} shortcut="Space">
                 <button
                   onClick={togglePlay}
                   disabled={!canControl}
-                  className="flex size-8 items-center justify-center rounded-md text-white transition-colors hover:bg-white/10 disabled:opacity-40"
+                  className="flex size-8 items-center justify-center rounded-md text-white transition-colors hover:bg-white/10 disabled:opacity-40 mobile:size-10"
                   aria-label={playing ? "Pause" : "Play"}
                 >
                   {playing ? (
@@ -1097,29 +1099,29 @@ export function VideoPlayer({
                 <button
                   onClick={() => seekTo(time - settings.player.seekStepSec, true)}
                   disabled={!canControl}
-                  className="flex size-8 items-center justify-center rounded-md text-white/80 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-40"
+                  className="flex size-8 items-center justify-center rounded-md text-white/80 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-40 mobile:size-10"
                   aria-label="Back 10 seconds"
                 >
-                  <RotateCcw className="size-4" />
+                  <RotateCcw className="size-4 mobile:size-[18px]" />
                 </button>
               </Tooltip>
               <Tooltip content="Forward 10 seconds" shortcut="→">
                 <button
                   onClick={() => seekTo(time + settings.player.seekStepSec, true)}
                   disabled={!canControl}
-                  className="flex size-8 items-center justify-center rounded-md text-white/80 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-40"
+                  className="flex size-8 items-center justify-center rounded-md text-white/80 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-40 mobile:size-10"
                   aria-label="Forward 10 seconds"
                 >
-                  <RotateCw className="size-4" />
+                  <RotateCw className="size-4 mobile:size-[18px]" />
                 </button>
               </Tooltip>
 
-              <div className="ml-1 flex items-center gap-1">
+              <div className="ml-1 flex min-w-0 items-center gap-1">
                 {controlVisible("volume") ? (
                   <Popover onOpenChange={menuOpenChanged}>
                     <PopoverTrigger asChild>
                       <button
-                        className="flex size-8 items-center justify-center rounded-md text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                        className="hidden size-8 items-center justify-center rounded-md text-white/80 transition-colors hover:bg-white/10 hover:text-white sm:flex"
                         aria-label="Volume"
                       >
                         {muted || volume === 0 ? (
@@ -1164,7 +1166,7 @@ export function VideoPlayer({
                     </PopoverContent>
                   </Popover>
                 ) : null}
-                <span className="px-1 font-mono text-2xs tabular-nums text-white/70">
+                <span className="whitespace-nowrap px-1 font-mono text-2xs tabular-nums text-white/70 mobile:px-0.5 mobile:text-[11px]">
                   {formatDuration(displayTime)}{" "}
                   <span className="text-white/35">/ {formatDuration(effectiveDuration)}</span>
                 </span>
@@ -1184,7 +1186,7 @@ export function VideoPlayer({
                       }
                       disabled={!subtitlePath}
                       className={cn(
-                        "relative flex size-8 items-center justify-center rounded-md transition-colors hover:bg-white/10 hover:text-white disabled:opacity-35",
+                        "relative hidden size-8 items-center justify-center rounded-md transition-colors hover:bg-white/10 hover:text-white disabled:opacity-35 sm:flex",
                         subtitleEnabled ? "bg-white/15 text-white" : "text-white/65",
                       )}
                       aria-label={subtitleEnabled ? "Turn subtitles off" : "Turn subtitles on"}
@@ -1201,7 +1203,7 @@ export function VideoPlayer({
                   <Popover onOpenChange={menuOpenChanged}>
                     <PopoverTrigger asChild>
                       <button
-                        className="flex h-8 items-center gap-1 rounded-md px-2 text-2xs font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                        className="hidden h-8 items-center gap-1 rounded-md px-2 text-2xs font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white sm:flex"
                         aria-label="Playback speed"
                       >
                         <Gauge className="size-3.5" />
@@ -1245,7 +1247,7 @@ export function VideoPlayer({
                   >
                     <PopoverTrigger asChild>
                       <button
-                        className="flex h-8 items-center gap-1.5 rounded-md px-2 text-2xs font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                        className="hidden h-8 items-center gap-1.5 rounded-md px-2 text-2xs font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white sm:flex"
                         aria-label="Chapters"
                       >
                         <ListVideo className="size-3.5" />
@@ -1317,7 +1319,7 @@ export function VideoPlayer({
                   >
                     <PopoverTrigger asChild>
                       <button
-                        className="flex h-8 items-center gap-1.5 rounded-md px-2 text-2xs font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                        className="hidden h-8 items-center gap-1.5 rounded-md px-2 text-2xs font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white sm:flex"
                         aria-label="Quality and downloads"
                       >
                         <Settings2 className="size-3.5" />
@@ -1423,7 +1425,7 @@ export function VideoPlayer({
                 >
                   <PopoverTrigger asChild>
                     <button
-                      className="flex size-8 items-center justify-center rounded-md text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                      className="flex size-8 items-center justify-center rounded-md text-white/80 transition-colors hover:bg-white/10 hover:text-white mobile:size-10"
                       aria-label="Playback settings"
                     >
                       <SlidersHorizontal className="size-4" />
@@ -1432,7 +1434,7 @@ export function VideoPlayer({
                   <PopoverContent
                     side="top"
                     align="end"
-                    className="w-[320px] border-white/10 bg-black/95 p-0 text-white"
+                    className="w-[min(320px,calc(100vw-24px))] border-white/10 bg-black/95 p-0 text-white"
                   >
                     <div className="flex items-center justify-between border-b border-white/10 px-3 py-2.5">
                       <span className="text-xs font-semibold">Playback settings</span>
@@ -1440,8 +1442,29 @@ export function VideoPlayer({
                         {syncMode === "guest" ? "Guest" : "Local"}
                       </Badge>
                     </div>
-                    <div className="max-h-[340px] space-y-3 overflow-y-auto p-3 scrollbar-slim">
-                      <div>
+                    <div className="max-h-[min(340px,60dvh)] space-y-3 overflow-y-auto p-3 scrollbar-slim">
+                      <div className="sm:hidden">
+                        <p className="mb-1.5 text-2xs font-semibold uppercase tracking-wider text-white/40">
+                          Playback speed
+                        </p>
+                        <div className="grid grid-cols-4 gap-1.5">
+                          {SPEEDS.map((value) => (
+                            <button
+                              key={value}
+                              onClick={() => changeRate(value)}
+                              className={cn(
+                                "min-h-10 rounded-md text-xs font-medium transition-colors",
+                                rate === value
+                                  ? "bg-accent text-accent-foreground"
+                                  : "bg-white/5 text-white/70 active:bg-white/10",
+                              )}
+                            >
+                              {value}×
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div className={cn("sm:border-0 sm:pt-0", "border-t border-white/10 pt-3")}>
                         <p className="mb-1.5 text-2xs font-semibold uppercase tracking-wider text-white/40">
                           Subtitles
                         </p>
@@ -1518,7 +1541,7 @@ export function VideoPlayer({
                                         })
                                       }
                                       className={cn(
-                                        "size-4 rounded-full ring-1 ring-white/20",
+                                        "size-4 rounded-full ring-1 ring-white/20 mobile:size-8",
                                         settings.player.subtitleColor === color &&
                                           "ring-2 ring-white",
                                       )}
@@ -1644,7 +1667,7 @@ export function VideoPlayer({
                   <Tooltip content={chatOpen ? "Hide chat" : "Show chat"} shortcut="C">
                     <button
                       onClick={onToggleChat}
-                      className="relative flex size-8 items-center justify-center rounded-md text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                      className="relative hidden size-8 items-center justify-center rounded-md text-white/80 transition-colors hover:bg-white/10 hover:text-white sm:flex"
                       aria-label="Toggle chat"
                     >
                       <MessageSquare className="size-4" />
@@ -1682,7 +1705,7 @@ export function VideoPlayer({
                 <Tooltip content={fullscreen ? "Exit fullscreen" : "Fullscreen"} shortcut="F">
                   <button
                     onClick={() => void toggleFullscreen()}
-                    className="flex size-8 items-center justify-center rounded-md text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                    className="flex size-8 items-center justify-center rounded-md text-white/80 transition-colors hover:bg-white/10 hover:text-white mobile:size-10"
                     aria-label="Fullscreen"
                   >
                     {fullscreen ? <Minimize className="size-4" /> : <Maximize className="size-4" />}
@@ -1697,7 +1720,7 @@ export function VideoPlayer({
       {src && settings.player.controlBarStyle !== "minimal" ? (
         <div
           className={cn(
-            "flex shrink-0 items-center justify-between gap-3 border-t border-white/10 bg-black px-3 py-1.5 text-2xs text-white/45",
+            "flex shrink-0 items-center justify-between gap-3 border-t border-white/10 bg-black px-3 py-1.5 text-2xs text-white/45 mobile:hidden",
             fullscreen && "hidden",
           )}
         >

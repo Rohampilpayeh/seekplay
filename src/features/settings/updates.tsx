@@ -95,12 +95,14 @@ export function UpdatesSettings() {
           </div>
           <SettingDivider />
           <SettingRow
+            className="flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-6"
             title="Latest release"
             description="Opens the release page in your browser to download the new APK."
           >
             <Button
               variant="secondary"
               size="sm"
+              className="mobile:w-full"
               onClick={() =>
                 void api.openUrl("https://github.com/Rohampilpayeh/seekplay/releases/latest")
               }

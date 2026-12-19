@@ -143,6 +143,16 @@ export function ChatPanel({ room, onClose }: { room: Room; onClose: () => void }
     return () => window.removeEventListener("seekplay:focus-composer", handleFocus);
   }, []);
 
+  useEffect(() => {
+    const handleToggleSearch = () =>
+      setSearchOpen((value) => {
+        if (value) setSearch("");
+        return !value;
+      });
+    window.addEventListener("seekplay:toggle-chat-search", handleToggleSearch);
+    return () => window.removeEventListener("seekplay:toggle-chat-search", handleToggleSearch);
+  }, []);
+
   const onScroll = () => {
     const list = listRef.current;
     if (!list) return;
@@ -325,8 +335,8 @@ export function ChatPanel({ room, onClose }: { room: Room; onClose: () => void }
   };
 
   return (
-    <div className="relative flex h-full min-w-0 flex-col bg-card">
-      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border/70 px-3">
+    <div className="relative flex h-full min-h-0 min-w-0 flex-col bg-card">
+      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border/70 px-3 mobile:hidden">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <MessageSquare className="size-3.5 text-muted-foreground" />
           <span className="truncate text-xs font-medium">Room chat</span>
@@ -359,19 +369,29 @@ export function ChatPanel({ room, onClose }: { room: Room; onClose: () => void }
       </div>
 
       {searchOpen ? (
-        <div className="flex items-center gap-2 border-b border-border/70 px-3 py-2">
-          <Search className="size-3.5 text-muted-foreground" />
+        <div className="flex items-center gap-2 border-b border-border/70 px-3 py-2 mobile:py-1.5">
+          <Search className="size-3.5 shrink-0 text-muted-foreground" />
           <Input
             autoFocus
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search this conversation"
-            className="h-7 border-0 bg-transparent px-0 text-xs shadow-none focus:ring-0"
+            className="h-7 border-0 bg-transparent px-0 text-xs shadow-none focus:ring-0 mobile:h-11 mobile:text-base"
             onKeyDown={(event) => event.key === "Escape" && (setSearchOpen(false), setSearch(""))}
           />
           {search ? (
-            <span className="text-2xs text-muted-foreground">{filtered.length} found</span>
+            <span className="shrink-0 text-2xs text-muted-foreground">{filtered.length} found</span>
           ) : null}
+          <button
+            onClick={() => {
+              setSearchOpen(false);
+              setSearch("");
+            }}
+            className="flex size-8 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground mobile:size-10"
+            aria-label="Close search"
+          >
+            <X className="size-3.5 mobile:size-4" />
+          </button>
         </div>
       ) : null}
 
@@ -612,7 +632,7 @@ export function ChatPanel({ room, onClose }: { room: Room; onClose: () => void }
                 }
               }}
               placeholder={editing ? "Edit message…" : "Message the room…"}
-              className="max-h-[120px] min-h-[40px] resize-none border-0 bg-transparent px-2.5 py-2 text-xs shadow-none focus:ring-0 scrollbar-slim"
+              className="max-h-[120px] min-h-[40px] resize-none border-0 bg-transparent px-2.5 py-2 text-xs shadow-none focus:ring-0 scrollbar-slim mobile:min-h-[44px] mobile:px-3 mobile:text-base"
               rows={1}
               disabled={sending}
             />
@@ -620,7 +640,7 @@ export function ChatPanel({ room, onClose }: { room: Room; onClose: () => void }
               <Popover>
                 <PopoverTrigger asChild>
                   <button
-                    className="flex size-7 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
+                    className="flex size-7 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground mobile:size-10"
                     aria-label="Emoji"
                   >
                     <Smile className="size-4" />
@@ -645,7 +665,7 @@ export function ChatPanel({ room, onClose }: { room: Room; onClose: () => void }
                 <Tooltip content="Send images">
                   <button
                     onClick={() => void pickImages()}
-                    className="flex size-7 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
+                    className="flex size-7 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground mobile:size-10"
                     aria-label="Send images"
                   >
                     <ImageIcon className="size-4" />
@@ -672,7 +692,7 @@ export function ChatPanel({ room, onClose }: { room: Room; onClose: () => void }
                 <Tooltip content="Send a file">
                   <button
                     onClick={() => void pickFiles()}
-                    className="flex size-7 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
+                    className="flex size-7 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground mobile:size-10"
                     aria-label="Send a file"
                   >
                     <Paperclip className="size-4" />
@@ -680,7 +700,7 @@ export function ChatPanel({ room, onClose }: { room: Room; onClose: () => void }
                 </Tooltip>
               ) : null}
               <input ref={fileInputRef} type="file" multiple className="hidden" />
-              <span className="ml-auto pr-1 text-[10px] text-muted-foreground/60">
+              <span className="ml-auto hidden pr-1 text-[10px] text-muted-foreground/60 sm:inline">
                 {snapshot.settings.chat.enterToSend ? "Enter to send" : "Ctrl+Enter to send"}
               </span>
               <Button
@@ -689,9 +709,9 @@ export function ChatPanel({ room, onClose }: { room: Room; onClose: () => void }
                 disabled={(!text.trim() && pending.length === 0) || sending}
                 loading={sending}
                 aria-label="Send message"
-                className="size-7"
+                className="ml-auto size-7 sm:ml-0"
               >
-                <Send className="size-3.5" />
+                <Send className="size-3.5 mobile:size-4" />
               </Button>
             </div>
           </div>
@@ -745,6 +765,7 @@ function MessageRow({
   const transfers = useAppStore((state) => state.snapshot.transfers);
   const compact = useAppStore((state) => state.snapshot.settings.chat.compact);
   const apply = useAppStore((state) => state.apply);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const respond = async (transfer: Transfer, accept: boolean) => {
     try {
@@ -761,7 +782,7 @@ function MessageRow({
     <div
       id={`message-${message.id}`}
       className={cn(
-        "group relative flex gap-2 rounded-md px-2 transition-colors",
+        "group relative flex gap-2 rounded-md px-2 pr-11 transition-colors sm:pr-2",
         compact ? "py-0.5" : "py-1",
         highlighted && "bg-accent/[0.08] ring-1 ring-accent/25",
         !own && "hover:bg-elevated/35",
@@ -815,7 +836,7 @@ function MessageRow({
               </button>
             ) : null}
             {message.text ? (
-              <p className="whitespace-pre-wrap break-words text-xs leading-[1.55] text-foreground/90">
+              <p className="whitespace-pre-wrap break-words text-xs leading-[1.55] text-foreground/90 mobile:text-sm mobile:leading-relaxed">
                 {message.text}
               </p>
             ) : null}
@@ -864,7 +885,7 @@ function MessageRow({
                 key={reaction.emoji}
                 onClick={() => onReact(reaction.emoji)}
                 className={cn(
-                  "flex h-5 items-center gap-1 rounded-full border px-1.5 text-[10px] transition-colors",
+                  "flex h-5 items-center gap-1 rounded-full border px-1.5 text-[10px] transition-colors mobile:h-10 mobile:px-3 mobile:text-xs",
                   reaction.peerIds.length > 0
                     ? "border-border bg-elevated text-foreground"
                     : "border-border text-muted-foreground",
@@ -882,47 +903,65 @@ function MessageRow({
       </div>
 
       {!message.deleted ? (
-        <div className="absolute right-1 top-1 hidden items-center gap-0.5 rounded-md border border-border bg-elevated px-0.5 py-0.5 shadow-sm group-hover:flex">
-          {QUICK_REACTIONS.slice(0, 3).map((emoji) => (
-            <button
-              key={emoji}
-              onClick={() => onReact(emoji)}
-              className="flex size-5 items-center justify-center rounded text-[11px] hover:bg-[hsl(var(--input))]"
-              aria-label={`React with ${emoji}`}
-            >
-              {emoji}
-            </button>
-          ))}
-          <Popover>
-            <PopoverTrigger asChild>
+        <div className="absolute right-1 top-1 hidden items-center gap-0.5 rounded-md border border-border bg-elevated px-0.5 py-0.5 shadow-sm group-hover:flex mobile:flex mobile:right-0.5 mobile:top-0.5 mobile:gap-0 mobile:border-0 mobile:bg-transparent mobile:p-0 mobile:shadow-none">
+          <div className="hidden items-center gap-0.5 lg:flex">
+            {QUICK_REACTIONS.slice(0, 3).map((emoji) => (
               <button
-                className="flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-[hsl(var(--input))] hover:text-foreground"
-                aria-label="More reactions"
+                key={emoji}
+                onClick={() => onReact(emoji)}
+                className="flex size-5 items-center justify-center rounded text-[11px] hover:bg-[hsl(var(--input))]"
+                aria-label={`React with ${emoji}`}
               >
-                <Smile className="size-3" />
+                {emoji}
               </button>
-            </PopoverTrigger>
-            <PopoverContent side="top" className="w-auto p-0">
-              <EmojiPicker
-                theme={Theme.AUTO}
-                width={300}
-                height={320}
-                lazyLoadEmojis
-                previewConfig={{ showPreview: false }}
-                onEmojiClick={(data: EmojiClickData) => onReact(data.emoji)}
-              />
-            </PopoverContent>
-          </Popover>
-          <DropdownMenu>
+            ))}
+            <Popover>
+              <PopoverTrigger asChild>
+                <button
+                  className="flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-[hsl(var(--input))] hover:text-foreground"
+                  aria-label="More reactions"
+                >
+                  <Smile className="size-3" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent side="top" className="w-auto p-0">
+                <EmojiPicker
+                  theme={Theme.AUTO}
+                  width={300}
+                  height={320}
+                  lazyLoadEmojis
+                  previewConfig={{ showPreview: false }}
+                  onEmojiClick={(data: EmojiClickData) => onReact(data.emoji)}
+                />
+              </PopoverContent>
+            </Popover>
+          </div>
+          <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
             <DropdownMenuTrigger asChild>
               <button
-                className="flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-[hsl(var(--input))] hover:text-foreground"
+                className="flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-[hsl(var(--input))] hover:text-foreground mobile:size-10 mobile:border mobile:border-border/70 mobile:bg-card/90 mobile:text-foreground mobile:shadow-sm"
                 aria-label="Message actions"
               >
-                <MoreHorizontal className="size-3" />
+                <MoreHorizontal className="size-3 mobile:size-4" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44">
+            <DropdownMenuContent align="end" className="w-48">
+              <div className="flex items-center justify-between gap-1 border-b border-border/60 px-1.5 py-1.5">
+                {QUICK_REACTIONS.slice(0, 4).map((emoji) => (
+                  <button
+                    key={emoji}
+                    type="button"
+                    onClick={() => {
+                      onReact(emoji);
+                      setMenuOpen(false);
+                    }}
+                    className="flex size-9 items-center justify-center rounded text-base transition-colors hover:bg-elevated"
+                    aria-label={`React with ${emoji}`}
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
               <DropdownMenuItem onSelect={onReply}>
                 <Reply />
                 Reply

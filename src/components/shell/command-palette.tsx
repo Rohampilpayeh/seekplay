@@ -180,7 +180,7 @@ export function CommandPalette({
       <DialogContent
         hideClose
         size="lg"
-        className="top-[22%] max-w-xl translate-y-0 overflow-hidden p-0"
+        className="top-[22%] max-w-xl translate-y-0 overflow-hidden p-0 mobile:top-3 mobile:max-h-[92dvh]"
         onKeyDown={onKeyDown}
       >
         <div className="flex items-center gap-2.5 border-b border-border px-3.5">
@@ -191,11 +191,11 @@ export function CommandPalette({
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search rooms, media, people, or actions"
             aria-label="Search rooms, media, people, or actions"
-            className="h-12 border-0 bg-transparent px-0 shadow-none focus:ring-0"
+            className="h-12 border-0 bg-transparent px-0 shadow-none focus:ring-0 mobile:text-base"
           />
-          <span className="kbd">Esc</span>
+          <span className="kbd hidden sm:inline-flex">Esc</span>
         </div>
-        <div ref={listRef} className="max-h-[380px] overflow-y-auto p-1.5 scrollbar-slim">
+        <div ref={listRef} className="max-h-[380px] overflow-y-auto p-1.5 scrollbar-slim mobile:max-h-[calc(92dvh-116px)]">
           {groups.length === 0 ? (
             <div className="px-3 py-10 text-center">
               <Compass className="mx-auto mb-2 size-5 text-muted-foreground" />
@@ -220,7 +220,7 @@ export function CommandPalette({
                       onMouseMove={() => setActive(index)}
                       onClick={() => run(item)}
                       className={cn(
-                        "flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left text-sm transition-colors",
+                        "flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left text-sm transition-colors mobile:min-h-11 mobile:px-3 mobile:text-base",
                         active === index
                           ? "bg-elevated text-foreground"
                           : "text-muted-foreground hover:text-foreground",
@@ -229,7 +229,7 @@ export function CommandPalette({
                       <Icon className="size-4 shrink-0" />
                       <span className="flex-1 truncate">{item.label}</span>
                       {item.hint ? (
-                        <span className="text-2xs text-muted-foreground">{item.hint}</span>
+                        <span className="hidden text-2xs text-muted-foreground sm:inline">{item.hint}</span>
                       ) : null}
                       {active === index ? (
                         <ArrowRight className="size-3.5 text-muted-foreground" />
@@ -241,7 +241,7 @@ export function CommandPalette({
             ))
           )}
         </div>
-        <div className="flex items-center gap-4 border-t border-border px-3.5 py-2 text-2xs text-muted-foreground">
+        <div className="hidden items-center gap-4 border-t border-border px-3.5 py-2 text-2xs text-muted-foreground sm:flex">
           <span className="flex items-center gap-1">
             <span className="kbd">↑</span>
             <span className="kbd">↓</span> navigate

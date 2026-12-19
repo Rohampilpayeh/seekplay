@@ -15,7 +15,10 @@ const iso = (offsetMs = 0) => new Date(now + offsetMs).toISOString();
 function seed(): AppSnapshot {
   const settings = defaultSettings();
   settings.username = "Alex";
-  settings.onboarded = true;
+  // `?onboard=1` lets the dev preview exercise the onboarding flow from scratch.
+  settings.onboarded = !(
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).has("onboard")
+  );
   settings.avatar.value = "";
   const hostRoom: Room = {
     id: "room_demo_cinema",

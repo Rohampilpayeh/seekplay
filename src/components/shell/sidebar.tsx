@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   ChevronsLeft,
@@ -10,6 +11,7 @@ import {
   Settings2,
   Wifi,
   WifiOff,
+  X,
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { Avatar } from "@/components/ui/avatar";
@@ -59,7 +61,7 @@ function NavEntry({
           "group relative flex items-center rounded-xl transition-colors",
           collapsed
             ? "mx-auto h-[50px] w-[76px] flex-col justify-center gap-1.5 px-1 text-[10px] leading-none short:h-8 short:gap-0"
-            : "h-10 gap-3 px-3 text-xs short:h-8",
+            : "h-10 gap-3 px-3 text-xs short:h-8 mobile:h-11 mobile:text-sm",
           isActive
             ? "bg-sidebar-active font-medium text-sidebar-foreground"
             : "text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-foreground",
@@ -109,9 +111,15 @@ export function Sidebar({
   onMobileClose?: () => void;
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const compact = collapsed && !mobile;
   const snapshot = useAppStore((state) => state.snapshot);
   const settings = snapshot.settings;
+
+  // Close the mobile drawer whenever the route changes (e.g. after tapping a nav item).
+  useEffect(() => {
+    if (mobile && mobileOpen) onMobileClose?.();
+  }, [location.pathname]);
   const online = snapshot.network.onlinePeers;
   const lan = snapshot.network.lanActive;
   const transferring = snapshot.transfers.some((transfer) =>
@@ -137,11 +145,22 @@ export function Sidebar({
         className={cn(
           "flex h-16 shrink-0 items-center border-b border-sidebar-border/80 short:h-14",
           compact ? "justify-center px-2" : "px-4",
+          mobile && "justify-between",
         )}
       >
         <NavLink to="/" className="no-drag rounded-md" aria-label="SeekPlay home">
           <Logo collapsed={compact} />
         </NavLink>
+        {mobile ? (
+          <button
+            type="button"
+            onClick={onMobileClose}
+            className="flex size-10 items-center justify-center rounded-lg text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-foreground"
+            aria-label="Close navigation"
+          >
+            <X className="size-5" />
+          </button>
+        ) : null}
       </div>
 
       <nav className="min-h-0 flex-1 overflow-y-auto px-1.5 py-3 no-scrollbar short:py-2" aria-label="Primary">

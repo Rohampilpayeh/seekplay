@@ -13,6 +13,7 @@ import {
   MessageSquare,
   Plus,
   Radio,
+  Search,
   Settings2,
   Share2,
   Shield,
@@ -55,6 +56,22 @@ import type { DownloadEvent, ExternalStatus, Room, RoomConfig } from "@/types";
 
 type Tab = "chat" | "people" | "queue" | "connection";
 
+/** Phones held sideways have plenty of width: keep the chat beside the video instead of below. */
+function useLandscapePhone() {
+  const query = "(orientation: landscape) and (max-height: 540px)";
+  const [matches, setMatches] = useState(
+    () => typeof window !== "undefined" && window.matchMedia(query).matches,
+  );
+  useEffect(() => {
+    const mql = window.matchMedia(query);
+    const update = () => setMatches(mql.matches);
+    update();
+    mql.addEventListener("change", update);
+    return () => mql.removeEventListener("change", update);
+  }, []);
+  return matches;
+}
+
 export function RoomPage() {
   const { roomId } = useParams();
   const navigate = useNavigate();
@@ -62,6 +79,8 @@ export function RoomPage() {
   const apply = useAppStore((state) => state.apply);
   const updateSettings = useAppStore((state) => state.updateSettings);
   const settings = snapshot.settings;
+  const landscapePhone = useLandscapePhone();
+  const stackedMobile = isMobilePlatform && !landscapePhone;
   const room = snapshot.rooms.find((entry) => entry.id === roomId) ?? null;
   const me = snapshot.identity.peerId;
   const meParticipant = room?.participants.find((participant) => participant.peerId === me);
@@ -486,32 +505,40 @@ export function RoomPage() {
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
-      <header className="flex h-12 shrink-0 items-center gap-3 border-b border-border/70 px-3">
+      <header className="flex h-12 shrink-0 items-center gap-3 border-b border-border/70 px-3 mobile:h-14 mobile:gap-1.5 mobile:px-2">
         <button
           onClick={() => navigate("/rooms")}
-          className="flex size-7 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
+          className="flex size-7 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground mobile:size-10"
           aria-label="Back to rooms"
         >
           <ArrowLeft className="size-4" />
         </button>
-        <div className="flex min-w-0 items-center gap-2">
-          <Clapperboard className="size-4 shrink-0 text-accent" />
-          <h1 className="truncate text-sm font-semibold">{room.name}</h1>
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <Clapperboard className="hidden size-4 shrink-0 text-accent sm:block" />
+          <StatusDot
+            className="sm:hidden"
+            status={room.connected ? "online" : "connecting"}
+            pulse={room.connected}
+          />
+          <h1 className="min-w-0 truncate text-sm font-semibold">{room.name}</h1>
+          <span className="sm:hidden">
+            <span className="sr-only">{room.connected ? "Connected" : "Reconnecting"}</span>
+          </span>
           <button
             onClick={() => void copy(room.code, "Room code")}
-            className="hidden items-center gap-1 rounded border border-border px-1.5 py-0.5 font-mono text-2xs text-muted-foreground transition-colors hover:border-input hover:text-foreground sm:flex"
+            className="hidden items-center gap-1 rounded border border-border px-1.5 py-0.5 font-mono text-2xs text-muted-foreground transition-colors hover:border-input hover:text-foreground sm:flex mobile:h-10 mobile:px-2.5 mobile:text-xs"
             title="Copy room code"
           >
             {room.code}
             <Copy className="size-2.5" />
           </button>
-          <Badge variant={room.connected ? "success" : "warning"}>
+          <Badge variant={room.connected ? "success" : "warning"} className="hidden sm:inline-flex">
             <StatusDot status={room.connected ? "online" : "connecting"} />
             {room.connected ? "Connected" : "Reconnecting"}
           </Badge>
         </div>
 
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1.5">
           <div className="mr-1 hidden items-center -space-x-1.5 md:flex">
             {room.participants.slice(0, 3).map((participant) => (
               <Avatar
@@ -552,7 +579,12 @@ export function RoomPage() {
               {selfParticipant.ready ? "Ready" : "I'm ready"}
             </Button>
           ) : null}
-          <Button variant="secondary" size="xs" onClick={() => setInviteOpen(true)}>
+          <Button
+            variant="secondary"
+            size={isMobilePlatform ? "icon-sm" : "xs"}
+            aria-label="Invite people"
+            onClick={() => setInviteOpen(true)}
+          >
             <UserPlus />
             <span className="hidden sm:inline">Invite</span>
           </Button>
@@ -578,8 +610,8 @@ export function RoomPage() {
       </header>
 
       {joinRequests.length > 0 ? (
-        <div className="flex items-center gap-3 border-b border-accent/20 bg-accent/[0.05] px-4 py-2">
-          <UserPlus className="size-3.5 text-accent" />
+        <div className="flex flex-wrap items-center gap-2 border-b border-accent/20 bg-accent/[0.05] px-3 py-2 sm:gap-3 sm:px-4">
+          <UserPlus className="size-3.5 shrink-0 text-accent" />
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium">Waiting to join</p>
             <p className="truncate text-2xs text-muted-foreground">
@@ -587,12 +619,13 @@ export function RoomPage() {
               network.
             </p>
           </div>
-          <div className="flex gap-1.5">
+          <div className="flex w-full items-center gap-1.5 sm:w-auto">
             {joinRequests.map((request) => (
-              <div key={request.id} className="flex items-center gap-1.5">
+              <div key={request.id} className="flex flex-1 items-center gap-1.5 sm:flex-none">
                 <Button
                   size="xs"
                   variant="secondary"
+                  className="flex-1 sm:flex-none"
                   onClick={async () => {
                     try {
                       apply(await api.respondJoinRequest(request.id, true));
@@ -607,6 +640,7 @@ export function RoomPage() {
                 <Button
                   size="xs"
                   variant="ghost"
+                  className="flex-1 sm:flex-none"
                   onClick={async () => {
                     try {
                       apply(await api.respondJoinRequest(request.id, false));
@@ -623,17 +657,21 @@ export function RoomPage() {
         </div>
       ) : null}
 
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+      <div className={cn("flex min-h-0 flex-1", stackedMobile ? "flex-col" : "flex-row")}>
         <div
           className={cn(
             "flex min-w-0 flex-col gap-2 p-2.5",
-            isMobilePlatform && chatOpen ? "shrink-0" : "min-h-0 flex-1",
+            stackedMobile && chatOpen ? "shrink-0" : "min-h-0 flex-1",
           )}
         >
           <div
             className={cn(
               "min-h-0",
-              isMobilePlatform && chatOpen ? "aspect-video shrink-0" : "flex-1",
+              stackedMobile && chatOpen
+                ? src
+                  ? "aspect-video shrink-0"
+                  : "min-h-[190px] flex-1 basis-0"
+                : "flex-1",
             )}
           >
             {externalActive ? (
@@ -788,20 +826,22 @@ export function RoomPage() {
               />
             )}
           </div>
-          <div className="flex shrink-0 items-center gap-3 px-1">
-            <div className="flex min-w-0 items-center gap-2 text-2xs text-muted-foreground">
-              <Film className="size-3" />
-              <span className="truncate">{room.media?.title ?? "No film selected"}</span>
+          <div className="flex shrink-0 flex-col gap-1.5 px-1 sm:flex-row sm:items-center sm:gap-3">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-2xs text-muted-foreground">
+              <Film className="size-3 shrink-0" />
+              <span className="min-w-0 max-w-full truncate font-medium text-foreground">
+                {room.media?.title ?? "No film selected"}
+              </span>
               {room.media ? (
                 <>
-                  <span className="text-border">|</span>
-                  <span>{formatBytes(room.media.sizeBytes)}</span>
-                  <span className="text-border">|</span>
-                  <span>{room.playback.playing ? "Playing" : "Paused"}</span>
+                  <span className="whitespace-nowrap">{formatBytes(room.media.sizeBytes)}</span>
+                  <span className="whitespace-nowrap">
+                    {room.playback.playing ? "Playing" : "Paused"}
+                  </span>
                 </>
               ) : null}
             </div>
-            <div className="ml-auto flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1 sm:ml-auto sm:flex-nowrap">
               {externalEngine && mediaPath && canControl && !externalActive ? (
                 <Button
                   variant="ghost"
@@ -873,24 +913,28 @@ export function RoomPage() {
                   Up next: {room.queue[0]?.title}
                 </Button>
               ) : null}
-              <Button variant="ghost" size="xs" onClick={toggleChat}>
-                <MessageSquare />
-                {chatOpen ? "Hide chat" : "Show chat"}
-                {unread > 0 ? <Badge variant="accent">{unread}</Badge> : null}
-              </Button>
-              <Tooltip content="Connection details">
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  onClick={() => {
-                    setTab("connection");
-                    if (!chatOpen) toggleChat();
-                  }}
-                  aria-label="Connection details"
-                >
-                  <Wifi className="size-4" />
+              {!stackedMobile || !chatOpen ? (
+                <Button variant="ghost" size="xs" onClick={toggleChat}>
+                  <MessageSquare />
+                  {chatOpen ? "Hide chat" : "Show chat"}
+                  {unread > 0 ? <Badge variant="accent">{unread}</Badge> : null}
                 </Button>
-              </Tooltip>
+              ) : null}
+              {!isMobilePlatform ? (
+                <Tooltip content="Connection details">
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    onClick={() => {
+                      setTab("connection");
+                      if (!chatOpen) toggleChat();
+                    }}
+                    aria-label="Connection details"
+                  >
+                    <Wifi className="size-4" />
+                  </Button>
+                </Tooltip>
+              ) : null}
             </div>
           </div>
         </div>
@@ -908,17 +952,21 @@ export function RoomPage() {
               className={cn(
                 "w-1 shrink-0 cursor-col-resize bg-transparent transition-colors hover:bg-accent/30",
                 resizing && "bg-accent/40",
-                isMobilePlatform && "hidden",
+                stackedMobile && "hidden",
               )}
             />
             <aside
               className={cn(
                 "flex min-h-0 flex-col border-border/70",
-                isMobilePlatform ? "flex-1 border-t" : "shrink-0 border-l",
+                stackedMobile ? "flex-1 basis-0 border-t" : "shrink-0 border-l",
               )}
-              style={isMobilePlatform ? undefined : { width: panelWidth }}
+              style={
+                stackedMobile
+                  ? undefined
+                  : { width: landscapePhone ? Math.min(panelWidth, 368) : panelWidth }
+              }
             >
-              <div className="flex h-9 shrink-0 items-center gap-0.5 border-b border-border/70 px-1.5">
+              <div className="flex h-9 shrink-0 items-center gap-0.5 border-b border-border/70 px-1.5 mobile:h-12 mobile:gap-0.5 mobile:px-1.5">
                 {(
                   [
                     { id: "chat", label: "Chat", icon: MessageSquare },
@@ -941,14 +989,14 @@ export function RoomPage() {
                     key={item.id}
                     onClick={() => setTab(item.id)}
                     className={cn(
-                      "flex h-7 flex-1 items-center justify-center gap-1 rounded text-2xs font-medium transition-colors",
+                      "flex h-7 min-w-0 flex-1 items-center justify-center gap-1 rounded px-0.5 text-2xs font-medium transition-colors mobile:h-10 mobile:gap-0.5 mobile:text-[11px]",
                       tab === item.id
                         ? "bg-elevated text-foreground"
                         : "text-muted-foreground hover:text-foreground",
                     )}
                   >
-                    <item.icon className="size-3.5" />
-                    <span className="hidden xl:inline">{item.label}</span>
+                    <item.icon className="size-3.5 shrink-0 mobile:size-4" />
+                    <span className="truncate">{item.label}</span>
                     {item.badge ? (
                       <span className="text-[9px] text-muted-foreground">{item.badge}</span>
                     ) : null}
@@ -957,12 +1005,23 @@ export function RoomPage() {
                     ) : null}
                   </button>
                 ))}
+                {isMobilePlatform && tab === "chat" ? (
+                  <button
+                    onClick={() =>
+                      window.dispatchEvent(new CustomEvent("seekplay:toggle-chat-search"))
+                    }
+                    className="flex size-10 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
+                    aria-label="Search messages"
+                  >
+                    <Search className="size-4" />
+                  </button>
+                ) : null}
                 <button
                   onClick={toggleChat}
-                  className="ml-0.5 flex size-7 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
+                  className="ml-0.5 flex size-7 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground mobile:size-10"
                   aria-label="Hide panel"
                 >
-                  <X className="size-3.5" />
+                  <X className="size-3.5 mobile:size-4" />
                 </button>
               </div>
 
@@ -1147,7 +1206,7 @@ function PeoplePanel({ room, onInvite }: { room: Room; onInvite: () => void }) {
                   }
                 }}
                 className={cn(
-                  "rounded border px-1.5 py-0.5 text-[10px] transition-colors",
+                  "shrink-0 rounded border px-1.5 py-0.5 text-[10px] transition-colors mobile:min-h-9 mobile:px-3 mobile:text-xs",
                   participant.ready
                     ? "border-success/30 text-success"
                     : "border-border text-muted-foreground hover:text-foreground",
@@ -1245,16 +1304,16 @@ function QueuePanel({
                 <>
                   <button
                     onClick={() => onPlay(item.id)}
-                    className="rounded px-1.5 py-0.5 text-[10px] text-accent hover:bg-accent/10"
+                    className="shrink-0 rounded px-1.5 py-0.5 text-[10px] text-accent hover:bg-accent/10 mobile:min-h-9 mobile:px-3 mobile:text-xs"
                   >
                     Play now
                   </button>
                   <button
                     onClick={() => onRemove(item.id)}
-                    className="text-muted-foreground opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
+                    className="flex size-8 shrink-0 items-center justify-center rounded text-muted-foreground transition-opacity hover:text-danger sm:opacity-0 sm:group-hover:opacity-100"
                     aria-label="Remove from queue"
                   >
-                    <X className="size-3.5" />
+                    <X className="size-3.5 mobile:size-4" />
                   </button>
                 </>
               ) : null}
@@ -1515,12 +1574,12 @@ function InviteDialog({
             ) : null}
           </div>
         </DialogBody>
-        <DialogFooter>
-          <Button variant="secondary" size="sm" onClick={() => void share()}>
+        <DialogFooter className="flex-wrap">
+          <Button variant="secondary" size="sm" className="flex-1 sm:flex-none" onClick={() => void share()}>
             <Share2 />
             Share invite
           </Button>
-          <Button size="sm" onClick={() => onOpenChange(false)}>
+          <Button size="sm" className="flex-1 sm:flex-none" onClick={() => onOpenChange(false)}>
             Done
           </Button>
         </DialogFooter>
@@ -1677,10 +1736,10 @@ function RoomSettingsDialog({
           </div>
         </DialogBody>
         <DialogFooter>
-          <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
+          <Button variant="ghost" size="sm" className="flex-1 sm:flex-none" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button size="sm" onClick={() => void save()} loading={saving}>
+          <Button size="sm" className="flex-1 sm:flex-none" onClick={() => void save()} loading={saving}>
             Save changes
           </Button>
         </DialogFooter>

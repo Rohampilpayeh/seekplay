@@ -83,8 +83,8 @@ export function SettingRow({
   className?: string;
 }) {
   return (
-    <div className={cn("flex items-center justify-between gap-6 py-3", className)}>
-      <div className="min-w-0">
+    <div className={cn("flex items-center justify-between gap-3 py-3 sm:gap-6", className)}>
+      <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-foreground">{title}</p>
         {description ? (
           <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{description}</p>
@@ -112,7 +112,7 @@ export function SegmentedControl<T extends string>({
     <div
       role="tablist"
       className={cn(
-        "inline-flex items-center gap-0.5 rounded-lg border border-border bg-elevated p-0.5",
+        "inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-elevated p-0.5 scrollbar-slim",
         className,
       )}
     >
@@ -126,14 +126,16 @@ export function SegmentedControl<T extends string>({
             aria-selected={active}
             onClick={() => onChange(option.value)}
             className={cn(
-              "inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors",
-              size === "sm" ? "h-6 px-2 text-2xs" : "h-7 px-2.5 text-xs",
+              "inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors",
+              size === "sm"
+                ? "h-6 px-2 text-2xs mobile:h-9 mobile:px-2.5 mobile:text-xs"
+                : "h-7 px-2.5 text-xs mobile:h-10 mobile:px-2.5 mobile:text-xs",
               active
                 ? "bg-card text-foreground shadow-[0_1px_2px_hsl(220_39%_12%/0.08)]"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
-            {Icon ? <Icon className="size-3.5" /> : null}
+            {Icon ? <Icon className="size-3.5 mobile:size-4" /> : null}
             {option.label}
           </button>
         );

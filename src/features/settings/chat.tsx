@@ -34,7 +34,11 @@ export function ChatSettings() {
       >
         <SettingRow
           title="Enter sends the message"
-          description="Turn off to require Ctrl+Enter; Shift+Enter always adds a line."
+          description={
+            isMobilePlatform
+              ? "Turn off to send only with the send button."
+              : "Turn off to require Ctrl+Enter; Shift+Enter always adds a line."
+          }
         >
           <Switch
             checked={chat.enterToSend}
@@ -45,20 +49,24 @@ export function ChatSettings() {
             }
           />
         </SettingRow>
-        <SettingDivider />
-        <SettingRow
-          title="Notify me about new messages"
-          description="Show a desktop notification when SeekPlay is not focused."
-        >
-          <Switch
-            checked={chat.notifyMessages}
-            onCheckedChange={(value) =>
-              updateSettings((draft) => {
-                draft.chat.notifyMessages = value;
-              })
-            }
-          />
-        </SettingRow>
+        {!isMobilePlatform ? (
+          <>
+            <SettingDivider />
+            <SettingRow
+              title="Notify me about new messages"
+              description="Show a desktop notification when SeekPlay is not focused."
+            >
+              <Switch
+                checked={chat.notifyMessages}
+                onCheckedChange={(value) =>
+                  updateSettings((draft) => {
+                    draft.chat.notifyMessages = value;
+                  })
+                }
+              />
+            </SettingRow>
+          </>
+        ) : null}
         <SettingDivider />
         <SettingRow
           title="Compact messages"
@@ -103,8 +111,13 @@ export function ChatSettings() {
         description="Find and share animated GIFs from GIPHY in any room that allows images."
       >
         <SettingRow
+          className="flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:gap-6"
           title="GIPHY API key"
-          description="Required by GIPHY. Stored only in SeekPlay's settings on this PC."
+          description={
+            isMobilePlatform
+              ? "Required by GIPHY. Stored only in SeekPlay's settings on this device."
+              : "Required by GIPHY. Stored only in SeekPlay's settings on this PC."
+          }
         >
           <Input
             type="password"
@@ -118,13 +131,14 @@ export function ChatSettings() {
             aria-label="GIPHY API key"
             autoComplete="off"
             spellCheck={false}
-            className="h-8 w-56 text-xs"
+            className="h-8 w-56 text-xs mobile:w-full"
           />
         </SettingRow>
         <div className="pt-1">
           <Button
             variant="outline"
             size="xs"
+            className="mobile:min-h-10"
             onClick={() => void api.openUrl("https://developers.giphy.com/dashboard/")}
           >
             Get a key from GIPHY
@@ -158,7 +172,7 @@ export function ChatSettings() {
                   );
                 })
               }
-              className="h-8 w-20 text-center text-xs"
+              className="h-8 w-20 text-center text-xs mobile:w-24"
             />
             <span className="text-xs text-muted-foreground">MB</span>
           </div>

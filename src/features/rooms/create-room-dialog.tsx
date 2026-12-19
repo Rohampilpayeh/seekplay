@@ -364,11 +364,23 @@ export function CreateRoomWizard({
                   <ShieldCheck className="size-3.5" />
                   Encrypted guest connections
                 </p>
-                <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-end">
-                  <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+                <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="flex-1 sm:flex-none"
+                    onClick={onClose}
+                  >
                     Cancel
                   </Button>
-                  <Button type="submit" size="sm" loading={saving} disabled={!canCreate}>
+                  <Button
+                    type="submit"
+                    size="sm"
+                    className="flex-[2] sm:flex-none"
+                    loading={saving}
+                    disabled={!canCreate}
+                  >
                     <Clapperboard />
                     Create & get invite
                   </Button>
@@ -485,7 +497,7 @@ function InviteSuccess({
               </p>
             </div>
           </div>
-          <div className="flex flex-col items-center justify-center self-start rounded-lg border border-border bg-white p-2.5 max-sm:hidden">
+          <div className="hidden flex-col items-center justify-center self-start rounded-lg border border-border bg-white p-2.5 sm:flex">
             <QRCodeSVG value={invite.link} size={116} bgColor="#ffffff" fgColor="#0B0D12" level="M" />
             <p className="mt-2 text-center text-[10px] font-medium text-neutral-600">Scan to join</p>
           </div>

@@ -76,14 +76,14 @@ export function GifPicker({
       <Tooltip content="Find a GIF">
         <PopoverTrigger asChild>
           <button
-            className="flex h-7 min-w-7 items-center justify-center rounded px-1 text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
+            className="flex h-7 min-w-7 items-center justify-center rounded px-1 text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground mobile:h-10 mobile:min-w-10"
             aria-label="Find a GIF"
           >
             <span className="text-[10px] font-extrabold tracking-tight">GIF</span>
           </button>
         </PopoverTrigger>
       </Tooltip>
-      <PopoverContent side="top" align="start" className="w-[360px] p-3">
+      <PopoverContent side="top" align="start" className="w-[min(360px,calc(100vw-24px))] p-3">
         <div className="mb-2 flex items-center justify-between gap-2">
           <div>
             <p className="text-xs font-semibold">Share a GIF</p>
@@ -128,7 +128,7 @@ export function GifPicker({
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search GIFs"
                 aria-label="Search GIFs"
-                className="h-8 pl-8 text-xs"
+                className="h-8 pl-8 text-xs mobile:pl-9"
                 autoFocus
               />
             </div>

@@ -50,13 +50,13 @@ export function TopBar({
   const unread = !notificationsRead && activities.length > 0;
 
   return (
-    <header className="relative z-10 flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-border/80 bg-background px-4">
+    <header className="relative z-10 flex h-[52px] shrink-0 items-center justify-between gap-2 border-b border-border/80 bg-background px-4 mobile:h-14 mobile:gap-1 mobile:px-2">
       {isMobilePlatform && onMenu ? (
         <Button variant="ghost" size="icon-sm" onClick={onMenu} aria-label="Open navigation">
           <Menu />
         </Button>
       ) : null}
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex items-center gap-2 mobile:gap-0.5">
         <Tooltip content="Search or jump to" shortcut="Ctrl K">
           <Button variant="ghost" size="icon-sm" onClick={onSearch} aria-label="Search">
             <Search />
@@ -68,7 +68,7 @@ export function TopBar({
             onClick={() => navigate("/diagnostics")}
             aria-label={lan ? `Network: ${online} devices online` : "Network is offline"}
             className={cn(
-              "hidden h-8 items-center gap-2 rounded-md border border-border px-2.5 text-xs transition-colors hover:border-input hover:bg-elevated sm:flex",
+              "hidden h-8 items-center gap-2 rounded-md border border-border px-2.5 text-xs transition-colors hover:border-input hover:bg-elevated sm:flex mobile:h-10",
               lan ? "text-foreground" : "text-muted-foreground",
             )}
           >

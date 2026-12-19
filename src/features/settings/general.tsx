@@ -130,7 +130,7 @@ export function GeneralSettings() {
         title="Profile"
         description="This is how you appear to people on your network. It is stored on this device."
       >
-        <div className="flex flex-wrap items-center gap-5 py-4">
+        <div className="flex flex-col gap-3 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-5">
           <Avatar
             name={settings.username || "You"}
             color={settings.avatar.color}
@@ -152,22 +152,24 @@ export function GeneralSettings() {
                     draft.username = event.target.value;
                   })
                 }
-                className="max-w-xs"
+                className="sm:max-w-xs"
               />
               <p className="mt-1.5 text-2xs text-muted-foreground">
                 2–32 characters. Visible in rooms and friend requests.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => void pickAvatar()}
-                loading={picking}
-              >
-                <ImagePlus />
-                Choose image
-              </Button>
+              {!isMobilePlatform ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => void pickAvatar()}
+                  loading={picking}
+                >
+                  <ImagePlus />
+                  Choose image
+                </Button>
+              ) : null}
               {settings.avatar.kind === "image" ? (
                 <Button
                   variant="ghost"
@@ -188,13 +190,18 @@ export function GeneralSettings() {
         <SettingDivider />
         <div className="py-4">
           <p className="mb-2 text-xs font-medium">Avatar color</p>
-          <div className="flex flex-wrap gap-2">
+          {isMobilePlatform ? (
+            <p className="mb-2.5 text-2xs text-muted-foreground">
+              Your initials are shown on this device with the color you pick here.
+            </p>
+          ) : null}
+          <div className="flex flex-wrap gap-2 mobile:gap-2.5">
             {AVATAR_COLORS.map((color) => (
               <button
                 key={color}
                 onClick={() => chooseColor(color)}
                 className={cn(
-                  "size-7 rounded-full ring-offset-2 ring-offset-card transition-transform hover:scale-105",
+                  "size-8 rounded-full ring-offset-2 ring-offset-card transition-transform hover:scale-105 mobile:size-11",
                   settings.avatar.color === color && settings.avatar.kind === "initial"
                     ? "ring-2 ring-white/80"
                     : "ring-1 ring-white/10",
@@ -212,6 +219,7 @@ export function GeneralSettings() {
         description={isMobilePlatform ? "Optional. A PIN is checked locally when SeekPlay starts, so someone using this device cannot open your rooms and chat." : "Optional. A PIN is checked locally when SeekPlay starts, so someone using this Windows account cannot open your rooms and chat."}
       >
         <SettingRow
+          className="flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-6"
           title={hasPin ? "PIN protection is on" : "No PIN set"}
           description={
             hasPin
@@ -219,7 +227,7 @@ export function GeneralSettings() {
               : "Set a PIN if other people use this device. It does not encrypt your media files."
           }
         >
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 mobile:w-full">
             <Button variant="secondary" size="sm" onClick={openPinDialog}>
               <KeyRound />
               {hasPin ? "Change PIN" : "Set a PIN"}

@@ -117,7 +117,7 @@ export function ActivityPage() {
         }
       />
 
-      <div className="mb-5 grid gap-3 sm:grid-cols-3">
+      <div className="mb-4 grid grid-cols-3 gap-2 sm:gap-3">
         <Summary label="Events today" value={String(today)} hint="Since midnight, local time" />
         <Summary
           label="Errors recorded"
@@ -133,7 +133,7 @@ export function ActivityPage() {
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1.5">
           {KINDS.map((item) => {
             const count =
               item.value === "all"
@@ -144,7 +144,7 @@ export function ActivityPage() {
                 key={item.value}
                 onClick={() => setKind(item.value)}
                 className={cn(
-                  "flex h-7 items-center gap-1.5 rounded-md border px-2 text-2xs font-medium transition-colors",
+                  "flex h-7 items-center gap-1.5 rounded-md border px-2 text-2xs font-medium transition-colors mobile:h-9 mobile:px-3 mobile:text-xs",
                   kind === item.value
                     ? "border-accent/40 bg-accent/10 text-accent"
                     : "border-border text-muted-foreground hover:border-input hover:text-foreground",
@@ -169,12 +169,12 @@ export function ActivityPage() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search activity"
-            className="h-8 pl-8 pr-8 text-xs"
+            className="h-8 pl-8 pr-8 text-xs mobile:h-11 mobile:text-base"
           />
           {search ? (
             <button
               onClick={() => setSearch("")}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              className="absolute right-0.5 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-foreground mobile:size-10"
               aria-label="Clear search"
             >
               <X className="size-3.5" />
@@ -291,17 +291,17 @@ function Summary({
   tone?: "danger";
 }) {
   return (
-    <div className="rounded-xl border border-border/80 bg-card px-4 py-3">
-      <p className="text-2xs text-muted-foreground">{label}</p>
+    <div className="min-w-0 rounded-xl border border-border/80 bg-card px-4 py-3 mobile:px-3">
+      <p className="text-2xs leading-tight text-muted-foreground">{label}</p>
       <p
         className={cn(
-          "mt-0.5 text-lg font-semibold tabular-nums",
+          "mt-0.5 truncate text-lg font-semibold tabular-nums mobile:text-base",
           tone === "danger" && "text-danger",
         )}
       >
         {value}
       </p>
-      <p className="mt-0.5 truncate text-2xs text-muted-foreground/70">{hint}</p>
+      <p className="mt-0.5 hidden truncate text-2xs text-muted-foreground/70 sm:block">{hint}</p>
     </div>
   );
 }

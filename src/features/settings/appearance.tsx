@@ -3,6 +3,7 @@ import { SettingRow, SegmentedControl } from "@/components/shared/layout-bits";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { useAppStore } from "@/store/app";
+import { isMobilePlatform } from "@/services/bridge";
 import { cn } from "@/lib/utils";
 import { SettingsSection, SettingDivider, SettingFootnote } from "./shared";
 
@@ -24,7 +25,11 @@ export function AppearanceSettings() {
     <div className="space-y-5">
       <SettingsSection
         title="Theme"
-        description="A light workspace with a dark navigation rail. Light and dark both use the same layout."
+        description={
+          isMobilePlatform
+            ? "Pick a light or dark interface, or follow your device setting."
+            : "A light workspace with a dark navigation rail. Light and dark both use the same layout."
+        }
       >
         <div className="py-4">
           <SegmentedControl
@@ -54,14 +59,14 @@ export function AppearanceSettings() {
                   })
                 }
                 className={cn(
-                  "flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-2xs transition-colors",
+                  "flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-2xs transition-colors mobile:min-h-10 mobile:px-3 mobile:text-xs",
                   appearance.accent === accent.value
                     ? "border-accent/40 bg-accent/[0.06] text-foreground"
                     : "border-border text-muted-foreground hover:border-input hover:text-foreground",
                 )}
               >
                 <span
-                  className="size-4 rounded-full ring-1 ring-white/20"
+                  className="size-4 rounded-full ring-1 ring-white/20 mobile:size-5"
                   style={{ backgroundColor: accent.value }}
                 />
                 {accent.name}
@@ -76,20 +81,24 @@ export function AppearanceSettings() {
       </SettingsSection>
 
       <SettingsSection title="Layout" description="Choose how much interface surrounds your media.">
-        <SettingRow
-          title="Collapse sidebar by default"
-          description="The icon rail can still be expanded at any time."
-        >
-          <Switch
-            checked={appearance.sidebarCollapsed}
-            onCheckedChange={(value) =>
-              updateSettings((draft) => {
-                draft.appearance.sidebarCollapsed = value;
-              })
-            }
-          />
-        </SettingRow>
-        <SettingDivider />
+        {!isMobilePlatform ? (
+          <>
+            <SettingRow
+              title="Collapse sidebar by default"
+              description="The icon rail can still be expanded at any time."
+            >
+              <Switch
+                checked={appearance.sidebarCollapsed}
+                onCheckedChange={(value) =>
+                  updateSettings((draft) => {
+                    draft.appearance.sidebarCollapsed = value;
+                  })
+                }
+              />
+            </SettingRow>
+            <SettingDivider />
+          </>
+        ) : null}
         <SettingRow title="Density" description="Compact reduces spacing in lists and panels.">
           <SegmentedControl
             size="sm"
@@ -124,6 +133,7 @@ export function AppearanceSettings() {
         </SettingFootnote>
       </SettingsSection>
 
+      {!isMobilePlatform ? (
       <SettingsSection
         title="Room chat panel"
         description="Layout preferences for the integrated player chat."
@@ -182,6 +192,7 @@ export function AppearanceSettings() {
           </div>
         </div>
       </SettingsSection>
+      ) : null}
 
       <div className="flex items-start gap-2 rounded-xl border border-border/70 bg-card/50 p-4 text-2xs leading-relaxed text-muted-foreground">
         <PanelLeftClose className="mt-0.5 size-3.5 shrink-0" />

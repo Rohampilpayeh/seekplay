@@ -73,7 +73,7 @@ export function ProfileLock({ onUnlock }: { onUnlock: () => void }) {
 
   return (
     <div className="flex h-full items-center justify-center bg-[hsl(var(--background))] p-5">
-      <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-7 shadow-panel">
+      <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-5 shadow-panel sm:p-7">
         <div className="flex items-center gap-2.5">
           <LogoMark className="size-9" />
           <div>
@@ -114,7 +114,7 @@ export function ProfileLock({ onUnlock }: { onUnlock: () => void }) {
               }}
               placeholder="PIN or passcode"
               aria-label="Profile PIN"
-              className="h-10 pl-9"
+              className="h-10 pl-9 mobile:h-12 mobile:text-base"
             />
           </div>
           {error ? <p className="text-2xs text-danger">{error}</p> : null}
@@ -126,7 +126,7 @@ export function ProfileLock({ onUnlock }: { onUnlock: () => void }) {
 
         <button
           onClick={() => setResetOpen(true)}
-          className="mt-4 w-full text-center text-2xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          className="mt-2 w-full py-2 text-center text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline sm:mt-4 sm:text-2xs"
         >
           Forgot your PIN?
         </button>

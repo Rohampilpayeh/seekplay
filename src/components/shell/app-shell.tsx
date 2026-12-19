@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Toaster, toast } from "sonner";
 import { Sidebar } from "@/components/shell/sidebar";
 import { TopBar } from "@/components/shell/top-bar";
+import { MobileTabBar } from "@/components/shell/mobile-tab-bar";
 import { CommandPalette } from "@/components/shell/command-palette";
 import { AboutDialog, ShortcutsDialog } from "@/components/shell/about-dialogs";
 import { LogoMark } from "@/components/brand/logo";
@@ -32,9 +33,14 @@ export function AppShell() {
   const [aboutOpen, setAboutOpen] = useState(false);
   const [profileUnlocked, setProfileUnlocked] = useState(() => isProfileUnlocked());
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [typing, setTyping] = useState(false);
   const autoChecked = useRef(false);
 
   const collapsed = settings.appearance.sidebarCollapsed;
+  // A room and the player get the whole phone screen; their own headers cover leaving and chat.
+  const immersiveMobile =
+    isMobilePlatform &&
+    (/^\/rooms\/[^/]+\/?$/.test(location.pathname) || /^\/watch\/[^/]+\/?$/.test(location.pathname));
 
   useEffect(() => {
     void initialize();
@@ -43,6 +49,22 @@ export function AppShell() {
   useEffect(() => {
     setMobileNavOpen(false);
   }, [location.pathname]);
+
+  // The thumb bar is hidden while a field has focus so the keyboard never fights it for space.
+  useEffect(() => {
+    if (!isMobilePlatform) return;
+    const isField = (target: EventTarget | null) =>
+      target instanceof HTMLElement &&
+      (target.matches("input, textarea, select") || target.isContentEditable);
+    const onFocus = (event: FocusEvent) => setTyping(isField(event.target));
+    const onBlur = () => setTyping(false);
+    document.addEventListener("focusin", onFocus);
+    document.addEventListener("focusout", onBlur);
+    return () => {
+      document.removeEventListener("focusin", onFocus);
+      document.removeEventListener("focusout", onBlur);
+    };
+  }, []);
 
   useEffect(() => {
     if (!settings.onboarded) return;
@@ -199,12 +221,14 @@ export function AppShell() {
         onAbout={() => setAboutOpen(true)}
       />
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar
-          onSearch={() => setSearchOpen(true)}
-          onShortcuts={() => setShortcutsOpen(true)}
-          onAbout={() => setAboutOpen(true)}
-          onMenu={() => setMobileNavOpen(true)}
-        />
+        {!immersiveMobile ? (
+          <TopBar
+            onSearch={() => setSearchOpen(true)}
+            onShortcuts={() => setShortcutsOpen(true)}
+            onAbout={() => setAboutOpen(true)}
+            onMenu={() => setMobileNavOpen(true)}
+          />
+        ) : null}
         {preview ? (
           <div className="flex h-7 shrink-0 items-center justify-center gap-2 border-b border-warning/20 bg-warning/10 text-2xs text-warning">
             Preview mode — native services are not connected. Networking and files are simulated in
@@ -216,6 +240,7 @@ export function AppShell() {
             <Outlet />
           </ErrorBoundary>
         </main>
+        {isMobilePlatform && !typing && !immersiveMobile ? <MobileTabBar /> : null}
       </div>
       <CommandPalette
         open={searchOpen}
@@ -226,8 +251,9 @@ export function AppShell() {
       <AboutDialog open={aboutOpen} onOpenChange={setAboutOpen} />
       <Toaster
         theme={theme}
-        position="bottom-right"
+        position={isMobilePlatform ? "bottom-center" : "bottom-right"}
         offset={16}
+        mobileOffset={{ bottom: immersiveMobile ? 16 : 72, left: 12, right: 12 }}
         toastOptions={{
           classNames: {
             toast: "!bg-elevated !border-border !text-foreground !shadow-pop !rounded-lg",

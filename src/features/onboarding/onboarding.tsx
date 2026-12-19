@@ -179,8 +179,8 @@ export function Onboarding() {
   };
 
   return (
-    <div className="flex h-full items-center justify-center bg-[hsl(var(--background))] p-4 md:p-6">
-      <div className="grid h-[min(700px,calc(100vh-32px))] w-full max-w-5xl overflow-hidden rounded-2xl border border-border bg-card shadow-panel md:grid-cols-[310px_1fr]">
+    <div className="flex h-full items-center justify-center bg-[hsl(var(--background))] p-0 sm:p-4 md:p-6">
+      <div className="grid h-dvh w-full max-w-5xl overflow-hidden rounded-none border-0 border-border bg-card shadow-panel sm:h-[min(700px,calc(100vh-32px))] sm:rounded-2xl sm:border md:grid-cols-[310px_1fr]">
         <aside className="relative hidden flex-col justify-between overflow-hidden border-r border-border/70 bg-sidebar p-7 md:flex">
           <div>
             <div className="flex items-center gap-2.5">
@@ -235,15 +235,17 @@ export function Onboarding() {
         </aside>
 
         <section className="flex min-h-0 min-w-0 flex-col">
-          <div className="flex h-14 shrink-0 items-center justify-between border-b border-border/70 px-6">
-            <div className="flex items-center gap-2 md:hidden">
-              <LogoMark className="size-6" />
-              <span className="text-sm font-semibold">SeekPlay</span>
+          <div className="flex min-h-14 shrink-0 items-center justify-between gap-3 border-b border-border/70 px-4 py-2.5 sm:px-6 md:h-14 md:py-0">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 md:hidden">
+                <LogoMark className="size-5 shrink-0" />
+                <span className="text-sm font-semibold">SeekPlay</span>
+              </div>
+              <p className="mt-0.5 text-2xs font-medium uppercase tracking-wider text-muted-foreground md:mt-0">
+                Step {step + 1} of {STEPS.length} · {STEPS[step]?.label}
+              </p>
             </div>
-            <p className="hidden text-2xs font-medium uppercase tracking-wider text-muted-foreground md:block">
-              Step {step + 1} of {STEPS.length} · {STEPS[step]?.label}
-            </p>
-            <div className="h-1 w-28 overflow-hidden rounded-full bg-[hsl(var(--input))] md:w-40">
+            <div className="h-1 w-16 shrink-0 overflow-hidden rounded-full bg-[hsl(var(--input))] sm:w-28 md:w-40">
               <div
                 className="h-full rounded-full bg-accent transition-all"
                 style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
@@ -251,7 +253,7 @@ export function Onboarding() {
             </div>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-6 py-7 scrollbar-slim md:px-9">
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 scrollbar-slim sm:px-6 sm:py-7 md:px-9">
             {step === 0 ? (
               <StepAccount
                 settings={settings}
@@ -301,7 +303,7 @@ export function Onboarding() {
             )}
           </div>
 
-          <div className="flex shrink-0 items-center justify-between border-t border-border/70 px-6 py-4">
+          <div className="flex shrink-0 items-center justify-between border-t border-border/70 px-4 py-3 sm:px-6 sm:py-4">
             <Button variant="ghost" size="sm" onClick={back} disabled={step === 0}>
               <ArrowLeft />
               Back
@@ -339,12 +341,12 @@ function StepShell({
 }) {
   return (
     <div className="mx-auto max-w-lg">
-      <span className="mb-4 flex size-10 items-center justify-center rounded-lg border border-accent/20 bg-accent/10 text-accent">
+      <span className="mb-3 flex size-10 items-center justify-center rounded-lg border border-accent/20 bg-accent/10 text-accent sm:mb-4">
         <Icon className="size-5" />
       </span>
       <h2 className="text-lg font-semibold tracking-[-0.02em]">{title}</h2>
       <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{description}</p>
-      <div className="mt-6">{children}</div>
+      <div className="mt-5 sm:mt-6">{children}</div>
     </div>
   );
 }
@@ -400,10 +402,12 @@ function StepAccount({
           <p className="truncate text-sm font-medium">{settings.username.trim() || "Your name"}</p>
           <p className="mt-0.5 text-2xs text-muted-foreground">Seen on your local network</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            <Button variant="secondary" size="xs" onClick={onPickAvatar}>
-              <ImagePlus />
-              Choose image
-            </Button>
+            {!isMobilePlatform ? (
+              <Button variant="secondary" size="xs" onClick={onPickAvatar}>
+                <ImagePlus />
+                Choose image
+              </Button>
+            ) : null}
             {settings.avatar.kind === "image" ? (
               <Button
                 variant="ghost"
@@ -453,7 +457,7 @@ function StepAccount({
               key={color}
               onClick={() => chooseColor(color)}
               className={cn(
-                "size-7 rounded-full ring-offset-2 ring-offset-card transition-transform hover:scale-105",
+                "size-8 rounded-full ring-offset-2 ring-offset-card transition-transform hover:scale-105 mobile:size-11",
                 settings.avatar.color === color && settings.avatar.kind === "initial"
                   ? "ring-2 ring-foreground/70"
                   : "ring-1 ring-border",
@@ -565,7 +569,7 @@ function StepMedia({
               <span className="min-w-0 flex-1 truncate text-xs">{folder}</span>
               <button
                 onClick={() => onRemove(folder)}
-                className="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-danger/10 hover:text-danger"
+                className="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-danger/10 hover:text-danger mobile:size-10"
                 aria-label={`Remove ${folder}`}
               >
                 <X className="size-3.5" />
@@ -616,7 +620,7 @@ function StepPlayer({
   return (
     <StepShell
       icon={MonitorPlay}
-      title="Choose your playback engine"
+      title={isMobilePlatform ? "Built-in playback" : "Choose your playback engine"}
       description={
         isMobilePlatform
           ? "SeekPlay uses its built-in player on this device. It needs no extra install."

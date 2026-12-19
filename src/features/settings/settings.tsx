@@ -13,6 +13,7 @@ import { PageContainer } from "@/components/shared/page";
 import { PageHeader } from "@/components/shared/layout-bits";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app";
+import { isMobilePlatform } from "@/services/bridge";
 import { GeneralSettings } from "./general";
 import { AppearanceSettings } from "./appearance";
 import { PlayerSettings } from "./player";
@@ -28,7 +29,7 @@ const SECTIONS: { id: SectionId; label: string; icon: LucideIcon; description: s
     id: "general",
     label: "General",
     icon: UserRound,
-    description: "Profile, startup and language",
+    description: isMobilePlatform ? "Profile, lock and language" : "Profile, startup and language",
   },
   { id: "appearance", label: "Appearance", icon: Palette, description: "Theme, accent and layout" },
   {
@@ -68,9 +69,9 @@ export function SettingsPage() {
         description="Preferences are stored locally and applied as you change them. Nothing here is synced to an account."
       />
 
-      <div className="grid gap-6 lg:grid-cols-[228px_minmax(0,1fr)]">
-        <nav className="lg:sticky lg:top-0 lg:self-start" aria-label="Settings sections">
-          <div className="flex gap-1 overflow-x-auto pb-1 scrollbar-slim lg:flex-col lg:overflow-visible lg:pb-0">
+      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[228px_minmax(0,1fr)]">
+        <nav className="min-w-0 lg:sticky lg:top-0 lg:self-start" aria-label="Settings sections">
+          <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-7 lg:flex lg:flex-col lg:gap-1">
             {SECTIONS.map((entry) => {
               const Icon = entry.icon;
               const isActive = entry.id === section;
@@ -79,7 +80,7 @@ export function SettingsPage() {
                   key={entry.id}
                   onClick={() => navigate(`/settings/${entry.id}`)}
                   className={cn(
-                    "flex shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors lg:w-full",
+                    "flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-center transition-colors sm:min-h-10 sm:flex-row sm:gap-1.5 sm:px-2 lg:h-auto lg:min-h-0 lg:w-full lg:flex-row lg:items-center lg:gap-2.5 lg:px-2.5 lg:py-2 lg:text-left",
                     isActive
                       ? "bg-elevated text-foreground"
                       : "text-muted-foreground hover:bg-elevated/50 hover:text-foreground",
@@ -93,7 +94,7 @@ export function SettingsPage() {
                     )}
                   />
                   <span className="min-w-0">
-                    <span className="block text-xs font-medium">{entry.label}</span>
+                    <span className="block max-w-full truncate text-xs font-medium lg:whitespace-normal">{entry.label}</span>
                     <span className="hidden truncate text-2xs text-muted-foreground lg:block">
                       {entry.description}
                     </span>
@@ -114,7 +115,7 @@ export function SettingsPage() {
           <div className="mb-4 flex items-end justify-between gap-4">
             <div>
               <h2 className="text-md font-semibold">{active?.label ?? "General"}</h2>
-              <p className="mt-0.5 text-xs text-muted-foreground">{active?.description}</p>
+              <p className="mt-0.5 hidden text-xs text-muted-foreground sm:block">{active?.description}</p>
             </div>
             <span className="hidden text-2xs text-muted-foreground/70 sm:block">
               Saved automatically

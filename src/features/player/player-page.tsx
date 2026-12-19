@@ -243,19 +243,19 @@ export function PlayerPage() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex h-12 shrink-0 items-center gap-3 border-b border-border/70 px-3">
+      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border/70 px-3 mobile:h-14 mobile:gap-1.5 mobile:px-2">
         <button
           onClick={() => navigate("/library")}
-          className="flex size-7 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
+          className="flex size-7 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground mobile:size-10"
           aria-label="Back to library"
         >
           <ArrowLeft className="size-4" />
         </button>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h1 className="truncate text-sm font-semibold">{item.title}</h1>
           <p className="truncate text-2xs text-muted-foreground">{baseName(item.path)}</p>
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
           <Button
             variant="ghost"
             size="icon-xs"
@@ -273,6 +273,7 @@ export function PlayerPage() {
           <Button
             variant="secondary"
             size="sm"
+            aria-label="Watch in a room"
             onClick={() =>
               navigate(
                 snapshot.activeRoomId
@@ -282,12 +283,12 @@ export function PlayerPage() {
             }
           >
             <Clapperboard />
-            Watch in a room
+            <span className="hidden sm:inline">Watch in a room</span>
           </Button>
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 p-2.5">
+      <div className="min-h-0 flex-1 p-2 mobile:p-1.5">
         {externalEngine && !external?.active ? (
           <div className="flex h-full flex-col items-center justify-center gap-4 rounded-xl border border-white/10 bg-[#0d1117] p-8 text-center">
             <div className="flex size-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04]">
@@ -419,7 +420,7 @@ export function PlayerPage() {
         )}
       </div>
 
-      <div className="flex shrink-0 flex-wrap items-center gap-4 border-t border-border/70 px-4 py-2 text-2xs text-muted-foreground">
+      <div className="hidden shrink-0 flex-wrap items-center gap-4 border-t border-border/70 px-4 py-2 text-2xs text-muted-foreground sm:flex">
         <span className="flex items-center gap-1.5">
           <Info className="size-3" />
           {item.format} ·{" "}
